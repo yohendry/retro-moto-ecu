@@ -12,6 +12,9 @@
 #include "src/interfaces/IIMU.h"
 #include "src/drivers/BMI160Motion.h"
 #include "src/services/FaultDetectionService.h"
+#include "src/interfaces/IGPS.h"
+#include "src/drivers/GPSModule.h"
+#include "src/services/GPSTrackingService.h"
 
 // ================= SETTINGS =================
 Preferences prefs;
@@ -115,6 +118,11 @@ float yaw_angle = 0.0;
 BMI160Motion imu_motion;                    // IMU driver (implements IIMU)
 FaultDetectionService* fault_service = nullptr;  // Initialized in setup()
 
+// ================= GPS TRACKING SYSTEM =================
+GPSModule* gps_module = nullptr;            // I2C GPS module driver
+GPSTrackingService* gps_service = nullptr;  // GPS tracking service
+bool gps_enabled = false;                   // Enable/disable GPS tracking via BLE
+
 // Odometer / Trips
 float odometer_total = 0.0;
 float trip_a = 0.0;
@@ -201,6 +209,19 @@ void setup() {
     }
   }
 
+  // Initialize GPS tracking on separate I2C bus (Wire1 = GPIO 21/22)
+  Wire1.begin(21, 22, 100000);
+  gps_module = new GPSModule(&Wire1, 0x10);  // 0x10 = default I2C address for Qwiic GPS
+  if (gps_module->begin()) {
+    gps_service = new GPSTrackingService(gps_module);
+    // Load GPS enabled setting from NVS (default: disabled)
+    gps_enabled = prefs.getBool("GPS_ENABLED", false);
+    gps_service->setEnabled(gps_enabled);
+    Serial.println("GPS tracking service initialized");
+  } else {
+    Serial.println("GPS module not detected - GPS tracking disabled");
+  }
+
   BLEDevice::init("MotoECU");
   pServer = BLEDevice::createServer();
   BLEService *pService =
@@ -227,8 +248,18 @@ void loop() {
   check_triple_press();
   update_hazard();
   update_blinker_logic();
-  detect_engine_running();      // NEW: detect if engine is running
-  update_headlights();          // NEW: control low/high beams with 10sec delay
+  detect_engine_running();      // Detect if engine is running
+  update_headlights();          // Control low/high beams with startup delay
+
+  // Update GPS tracking with current riding context
+  if (gps_service != nullptr) {
+    float accel_g = 0.0;  // TODO: Calculate from wheel acceleration
+    float brake_g = brake_active ? 0.7 : 0.0;  // Brake indicator (0.7G estimated)
+    bool fault_active = (fault_service != nullptr && fault_service->getFaultStatus() != FAULT_NONE);
+    float lean_angle = (IMU_INSTALLED && fault_service != nullptr) ? fault_service->imu->getRollAngle() : 0.0;
+    gps_service->update(accel_g, brake_g, fault_active, lean_angle, speed);
+  }
+
   update_starter_logic();
   update_shift_light();
   send_outputs();
@@ -609,6 +640,90 @@ void handle_elm327() {
       elmClient.printf("41 25 %02X %02X\r>", fall_byte, crash_byte);
     }
 
+    // ===== CUSTOM GPS TRACKING PIDs =====
+    else if (cmd == "0170") {
+      // GPS Latitude (degrees * 10000, 4 bytes signed)
+      if (gps_service && gps_service->isFixed()) {
+        int32_t lat = (int32_t)(gps_service->getLatitude() * 10000);
+        int A = (lat >> 24) & 0xFF;
+        int B = (lat >> 16) & 0xFF;
+        int C = (lat >> 8) & 0xFF;
+        int D = lat & 0xFF;
+        elmClient.printf("41 70 %02X %02X %02X %02X\r>", A, B, C, D);
+      } else {
+        elmClient.print("41 70 00 00 00 00\r>");
+      }
+    } else if (cmd == "0171") {
+      // GPS Longitude (degrees * 10000, 4 bytes signed)
+      if (gps_service && gps_service->isFixed()) {
+        int32_t lon = (int32_t)(gps_service->getLongitude() * 10000);
+        int A = (lon >> 24) & 0xFF;
+        int B = (lon >> 16) & 0xFF;
+        int C = (lon >> 8) & 0xFF;
+        int D = lon & 0xFF;
+        elmClient.printf("41 71 %02X %02X %02X %02X\r>", A, B, C, D);
+      } else {
+        elmClient.print("41 71 00 00 00 00\r>");
+      }
+    } else if (cmd == "0172") {
+      // GPS Altitude (meters, 2 bytes signed)
+      if (gps_service && gps_service->isFixed()) {
+        int16_t alt = (int16_t)gps_service->getAltitude();
+        int A = (alt >> 8) & 0xFF;
+        int B = alt & 0xFF;
+        elmClient.printf("41 72 %02X %02X\r>", A, B);
+      } else {
+        elmClient.print("41 72 00 00\r>");
+      }
+    } else if (cmd == "0173") {
+      // GPS Speed (km/h, 1 byte)
+      if (gps_service && gps_service->isFixed()) {
+        uint8_t spd = (uint8_t)gps_service->getGPSSpeed();
+        elmClient.printf("41 73 %02X\r>", spd);
+      } else {
+        elmClient.print("41 73 00\r>");
+      }
+    } else if (cmd == "0174") {
+      // GPS Heading (degrees * 10, 2 bytes unsigned)
+      if (gps_service && gps_service->isFixed()) {
+        uint16_t hdg = (uint16_t)(gps_service->getHeading() * 10);
+        int A = (hdg >> 8) & 0xFF;
+        int B = hdg & 0xFF;
+        elmClient.printf("41 74 %02X %02X\r>", A, B);
+      } else {
+        elmClient.print("41 74 00 00\r>");
+      }
+    } else if (cmd == "0175") {
+      // GPS Fix Quality (0=none, 1=2D, 2=3D, 3=DGPS, 4=RTK)
+      if (gps_service) {
+        uint8_t fix = gps_service->getFixQuality();
+        elmClient.printf("41 75 %02X\r>", fix);
+      } else {
+        elmClient.print("41 75 00\r>");
+      }
+    } else if (cmd == "0176") {
+      // GPS Satellite Count (1 byte)
+      if (gps_service) {
+        uint8_t sats = gps_service->getNumSatellites();
+        elmClient.printf("41 76 %02X\r>", sats);
+      } else {
+        elmClient.print("41 76 00\r>");
+      }
+    } else if (cmd == "0177") {
+      // GPS Track Buffer Status (track count, buffer size)
+      if (gps_service) {
+        uint16_t count = gps_service->getTrackCount();
+        uint16_t size = gps_service->getTrackBufferSize();
+        int A = (count >> 8) & 0xFF;
+        int B = count & 0xFF;
+        int C = (size >> 8) & 0xFF;
+        int D = size & 0xFF;
+        elmClient.printf("41 77 %02X %02X %02X %02X\r>", A, B, C, D);
+      } else {
+        elmClient.print("41 77 00 00 00 64\r>");  // 0x0064 = 100 (buffer size)
+      }
+    }
+
     else {
       elmClient.print("?\r>");
     }
@@ -692,6 +807,18 @@ class MyCallbacks : public BLECharacteristicCallbacks {
             Serial.printf("Headlight startup delay set to %.0f seconds\n", val);
           } else {
             Serial.println("Invalid headlight delay (0-30 seconds)");
+          }
+        }
+        // ===== GPS TRACKING COMMANDS =====
+        else if (key == "GPS_ENABLED") {
+          // Enable/disable GPS tracking
+          // GPS_ENABLED=1 → enable tracking
+          // GPS_ENABLED=0 → disable tracking
+          if (gps_service != nullptr) {
+            gps_enabled = (val > 0);
+            gps_service->setEnabled(gps_enabled);
+            prefs.putBool("GPS_ENABLED", gps_enabled);
+            Serial.printf("GPS tracking %s\n", gps_enabled ? "enabled" : "disabled");
           }
         }
       }
