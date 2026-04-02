@@ -217,13 +217,10 @@ void setup() {
   if (IMU_INSTALLED && !imu.begin())
     Serial.println("IMU not detected");
 
-  // Initialize fault detection system (uses red LED on GPIO 13)
+  // Initialize fault detection system (will be passed warning light after light service created)
   if (IMU_INSTALLED) {
-    if (imu_motion.begin()) {
-      fault_service = new FaultDetectionService(&imu_motion, LED_R_PIN);
-      Serial.println("Fault detection system initialized");
-    } else {
-      Serial.println("Failed to initialize fault detection");
+    if (!imu_motion.begin()) {
+      Serial.println("Failed to initialize fault detection - BMI160Motion init failed");
     }
   }
 
@@ -269,6 +266,12 @@ void setup() {
   light_service->setStatusGreen();
 
   Serial.println("Light control service (dual-layer MOSFET system) initialized");
+
+  // Initialize fault detection system (uses RGB red LED for warning)
+  if (IMU_INSTALLED) {
+    fault_service = new FaultDetectionService(&imu_motion, light_rgb_red);
+    Serial.println("Fault detection system initialized with warning light");
+  }
 
   BLEDevice::init("MotoECU");
   pServer = BLEDevice::createServer();
@@ -657,22 +660,22 @@ void handle_elm327() {
       elmClient.printf("41 32 %04X %04X\r>", (int)trip_a, (int)trip_b);
     }
 
-    // ===== CUSTOM FAULT DETECTION PIDs =====
+    // ===== CUSTOM FAULT DETECTION PIDs (Mode 02 - Custom) =====
     else if (cmd == "0221") {
       // Fault Status (FAULT_NONE=0, FAULT_FALL=1, FAULT_CRASH=2, FAULT_BOTH=3)
       uint8_t status = (fault_service != nullptr) ? fault_service->getFaultStatus() : FAULT_NONE;
-      elmClient.printf("41 21 %02X\r>", status);
+      elmClient.printf("62 21 %02X\r>", status);
     } else if (cmd == "0222") {
       // Roll Angle (degrees, 2 bytes signed)
       int16_t roll = (fault_service != nullptr) ? (int16_t)fault_service->imu->getRollAngle() : 0;
       int A = (roll >> 8) & 0xFF;
       int B = roll & 0xFF;
-      elmClient.printf("41 22 %02X %02X\r>", A, B);
+      elmClient.printf("62 22 %02X %02X\r>", A, B);
     } else if (cmd == "0223") {
       // Acceleration (m/s², 1 byte, 0.1G resolution)
       float accel = (fault_service != nullptr) ? fault_service->imu->getAccelX() : 0.0;
       uint8_t accel_byte = (uint8_t)((accel / 9.81) * 255.0);  // Convert to 0-1G range
-      elmClient.printf("41 23 %02X\r>", accel_byte);
+      elmClient.printf("62 23 %02X\r>", accel_byte);
     } else if (cmd == "0224") {
       // Fault Timestamp (milliseconds, 4 bytes)
       uint32_t timestamp = (fault_service != nullptr) ? fault_service->getFaultTimestamp() : 0;
@@ -680,7 +683,7 @@ void handle_elm327() {
       int B = (timestamp >> 16) & 0xFF;
       int C = (timestamp >> 8) & 0xFF;
       int D = timestamp & 0xFF;
-      elmClient.printf("41 24 %02X %02X %02X %02X\r>", A, B, C, D);
+      elmClient.printf("62 24 %02X %02X %02X %02X\r>", A, B, C, D);
     } else if (cmd == "0225") {
       // Event Counts (Fall count, Crash count)
       Preferences prefs;
@@ -690,10 +693,10 @@ void handle_elm327() {
       prefs.end();
       uint8_t fall_byte = (fall_count > 255) ? 255 : (uint8_t)fall_count;
       uint8_t crash_byte = (crash_count > 255) ? 255 : (uint8_t)crash_count;
-      elmClient.printf("41 25 %02X %02X\r>", fall_byte, crash_byte);
+      elmClient.printf("62 25 %02X %02X\r>", fall_byte, crash_byte);
     }
 
-    // ===== CUSTOM GPS TRACKING PIDs =====
+    // ===== CUSTOM GPS TRACKING PIDs (Mode 02 - Custom) =====
     else if (cmd == "0170") {
       // GPS Latitude (degrees * 10000, 4 bytes signed)
       if (gps_service && gps_service->isFixed()) {
@@ -702,9 +705,9 @@ void handle_elm327() {
         int B = (lat >> 16) & 0xFF;
         int C = (lat >> 8) & 0xFF;
         int D = lat & 0xFF;
-        elmClient.printf("41 70 %02X %02X %02X %02X\r>", A, B, C, D);
+        elmClient.printf("62 70 %02X %02X %02X %02X\r>", A, B, C, D);
       } else {
-        elmClient.print("41 70 00 00 00 00\r>");
+        elmClient.print("62 70 00 00 00 00\r>");
       }
     } else if (cmd == "0171") {
       // GPS Longitude (degrees * 10000, 4 bytes signed)
@@ -714,9 +717,9 @@ void handle_elm327() {
         int B = (lon >> 16) & 0xFF;
         int C = (lon >> 8) & 0xFF;
         int D = lon & 0xFF;
-        elmClient.printf("41 71 %02X %02X %02X %02X\r>", A, B, C, D);
+        elmClient.printf("62 71 %02X %02X %02X %02X\r>", A, B, C, D);
       } else {
-        elmClient.print("41 71 00 00 00 00\r>");
+        elmClient.print("62 71 00 00 00 00\r>");
       }
     } else if (cmd == "0172") {
       // GPS Altitude (meters, 2 bytes signed)
@@ -724,17 +727,17 @@ void handle_elm327() {
         int16_t alt = (int16_t)gps_service->getAltitude();
         int A = (alt >> 8) & 0xFF;
         int B = alt & 0xFF;
-        elmClient.printf("41 72 %02X %02X\r>", A, B);
+        elmClient.printf("62 72 %02X %02X\r>", A, B);
       } else {
-        elmClient.print("41 72 00 00\r>");
+        elmClient.print("62 72 00 00\r>");
       }
     } else if (cmd == "0173") {
       // GPS Speed (km/h, 1 byte)
       if (gps_service && gps_service->isFixed()) {
         uint8_t spd = (uint8_t)gps_service->getGPSSpeed();
-        elmClient.printf("41 73 %02X\r>", spd);
+        elmClient.printf("62 73 %02X\r>", spd);
       } else {
-        elmClient.print("41 73 00\r>");
+        elmClient.print("62 73 00\r>");
       }
     } else if (cmd == "0174") {
       // GPS Heading (degrees * 10, 2 bytes unsigned)
@@ -742,25 +745,25 @@ void handle_elm327() {
         uint16_t hdg = (uint16_t)(gps_service->getHeading() * 10);
         int A = (hdg >> 8) & 0xFF;
         int B = hdg & 0xFF;
-        elmClient.printf("41 74 %02X %02X\r>", A, B);
+        elmClient.printf("62 74 %02X %02X\r>", A, B);
       } else {
-        elmClient.print("41 74 00 00\r>");
+        elmClient.print("62 74 00 00\r>");
       }
     } else if (cmd == "0175") {
       // GPS Fix Quality (0=none, 1=2D, 2=3D, 3=DGPS, 4=RTK)
       if (gps_service) {
         uint8_t fix = gps_service->getFixQuality();
-        elmClient.printf("41 75 %02X\r>", fix);
+        elmClient.printf("62 75 %02X\r>", fix);
       } else {
-        elmClient.print("41 75 00\r>");
+        elmClient.print("62 75 00\r>");
       }
     } else if (cmd == "0176") {
       // GPS Satellite Count (1 byte)
       if (gps_service) {
         uint8_t sats = gps_service->getNumSatellites();
-        elmClient.printf("41 76 %02X\r>", sats);
+        elmClient.printf("62 76 %02X\r>", sats);
       } else {
-        elmClient.print("41 76 00\r>");
+        elmClient.print("62 76 00\r>");
       }
     } else if (cmd == "0177") {
       // GPS Track Buffer Status (track count, buffer size)
@@ -771,9 +774,9 @@ void handle_elm327() {
         int B = count & 0xFF;
         int C = (size >> 8) & 0xFF;
         int D = size & 0xFF;
-        elmClient.printf("41 77 %02X %02X %02X %02X\r>", A, B, C, D);
+        elmClient.printf("62 77 %02X %02X %02X %02X\r>", A, B, C, D);
       } else {
-        elmClient.print("41 77 00 00 00 64\r>");  // 0x0064 = 100 (buffer size)
+        elmClient.print("62 77 00 00 00 64\r>");  // 0x0064 = 100 (buffer size)
       }
     }
 

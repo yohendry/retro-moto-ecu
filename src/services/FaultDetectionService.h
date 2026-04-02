@@ -3,6 +3,7 @@
 
 #include <Preferences.h>
 #include "../interfaces/IIMU.h"
+#include "../interfaces/ILight.h"
 
 /**
  * Fault Detection Service
@@ -26,7 +27,7 @@
 class FaultDetectionService {
 private:
   IIMU* imu;
-  int warning_light_pin;
+  ILight* warning_light;  // Use ILight interface instead of raw GPIO
 
   // Fault state
   uint8_t current_fault = FAULT_NONE;
@@ -47,12 +48,11 @@ public:
   /**
    * Constructor
    * @param imu_sensor - Pointer to initialized IIMU implementation
-   * @param warning_pin - GPIO pin for warning light (red LED)
+   * @param warning_led - ILight implementation for warning light (e.g., RGB red LED)
    */
-  FaultDetectionService(IIMU* imu_sensor, int warning_pin)
-      : imu(imu_sensor), warning_light_pin(warning_pin) {
-    pinMode(warning_light_pin, OUTPUT);
-    digitalWrite(warning_light_pin, LOW);
+  FaultDetectionService(IIMU* imu_sensor, ILight* warning_led)
+      : imu(imu_sensor), warning_light(warning_led) {
+    // Warning light will be controlled via ILight interface
   }
 
   /**
@@ -111,7 +111,7 @@ public:
 
     if (current_fault == FAULT_NONE) {
       // Turn off warning light when all faults cleared
-      analogWrite(warning_light_pin, 0);
+      warning_light->off();
     }
 
     // Log the clear action
@@ -174,7 +174,7 @@ private:
   void update_warning_light() {
     if (current_fault != FAULT_NONE) {
       // Active fault: set LED to full brightness (PWM 255)
-      analogWrite(warning_light_pin, 255);
+      warning_light->setBrightness(255);
     }
     // Light stays on until cleared via BLE or fault state changes
   }
