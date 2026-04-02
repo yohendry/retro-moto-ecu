@@ -1,176 +1,214 @@
-# Motorcycle ECU - ESP32-S3 Firmware
+# Retro Moto ECU - Advanced Motorcycle Engine Control Unit
 
-This project implements a **custom motorcycle ECU** using an **ESP32-S3**, inspired by the Motogadget M-Unit, with advanced features including smart blinkers, starter safety, and configurable shift light.
+**Open-source motorcycle ECU on ESP32-S3** with intelligent lighting, fall/crash detection, OBD-II diagnostics, and GPS tracking.
 
-It is designed for **aftermarket installation**, controlling signals to a separate relay/fuse box without switching high-current loads directly.
+## 🚀 Quick Links
 
----
+**New to this project?**
+- [QUICK_START.md](QUICK_START.md) - Get running in 30 minutes
 
-## Features
+**Documentation by Feature:**
+- [Lighting System](docs/LIGHTING.md) - 10 outputs, indicators, RGB status
+- [Fault Detection](docs/FAULT_DETECTION.md) - Fall & crash monitoring
+- [OBD-II Interface](docs/OBD2.md) - Diagnostic codes (P1601, P1602)
+- [BLE Commands](docs/BLE_COMMANDS.md) - Configuration via Bluetooth
 
-### 1. Smart Blinkers
-- Supports four modes:
-  - `DIRECT_MODE`: direct pass-through (left signal → left light, both can be on)
-  - `TIME_MODE`: turns off after X seconds
-  - `DISTANCE_MODE`: turns off after traveling X meters
-  - `SMART_MODE`: uses **IMU yaw** and distance to cancel blinkers automatically
-- **Hazard lights** optional:
-  - Activated via hazard switch (if installed)
-  - Or by **triple press** of left/right blinker in <1 sec
-  - Hazard cancels with another switch press
-
-### 2. Starter Safety
-- Optional **stand sensor** prevents starting when kickstand is down
-- Requires **clutch pressed or gear in neutral** to engage starter
-
-### 3. Shift Light LED RGB
-- RGB LED indicates optimal gear change:
-  - **Green**: RPM within safe operating range
-  - **Yellow**: Approaching RPM threshold
-  - **Red**: Exceeding RPM limit → shift required
-- Configurable motor parameters:
-  - `MAX_TORQUE`, `MAX_KW`, `RPM_LIMIT_UP`, `RPM_LIMIT_DOWN`
-- Automatically calculates RPM targets per gear
-
-### 4. Fall & Crash Detection (when IMU installed)
-- **Fall Detection**: Monitors roll angle (motorcycle tip-over)
-  - Triggers when roll exceeds 70° (configurable)
-  - Activates red warning light
-  - Logs event to NVS with timestamp
-  - Requires manual reset via BLE command
-- **Crash Detection**: Monitors deceleration (sudden impact)
-  - Triggers when deceleration exceeds 0.8G (configurable)
-  - Activates red warning light
-  - Logs event to NVS with timestamp
-  - Both fall and crash can be detected simultaneously
-- Warning light takes priority over shift light when fault active
-- Custom OBD-II PIDs for diagnostics (0221-0225)
-
-### 5. Configurable Settings
-- All important parameters stored in **NVS (non-volatile storage)**
-- Update values **on-the-fly** via **BLE** characteristic
-- Configurable values (all uppercase snake_case):
-  - `MAX_TORQUE`
-  - `MAX_KW`
-  - `RPM_LIMIT_UP`
-  - `RPM_LIMIT_DOWN`
-  - `TIME_LIMIT`
-  - `DISTANCE_LIMIT`
-  - `YAW_THRESHOLD`
-  - `NUM_CYLINDERS`
-  - `WHEEL_CIRCUMFERENCE`
-  - `CLEAR_FAULT` (reset fault state)
-  - `FALL_THRESHOLD` (degrees)
-  - `CRASH_THRESHOLD` (G-force)
+**Technical:**
+- [Architecture](docs/ARCHITECTURE.md) - 4-layer modular design
+- [Hardware Setup](docs/HARDWARE.md) - Schematics & pinout
+- [Troubleshooting](docs/TROUBLESHOOTING.md) - Common issues & fixes
 
 ---
 
-## Hardware Requirements
+## ✨ Features
 
-| Component | Description |
-|-----------|-------------|
-| ESP32-S3-WROOM | Main ECU |
-| BMI160 IMU | For SMART_MODE blinkers and crash/fall detection |
-| RGB LED | Shift light indicator (PWM controlled) |
-| Relays/Fuse box | Handles actual high-current lights and starter |
-| Switches | Left/Right/Hazard (optional)/Clutch/Brake/Stand (optional) |
-| Resistor Ladder | Single-pin gear detection (7x resistors + 1 capacitor) |
-| Wheel & RPM sensors | Speed and RPM measurements |
-
-**Suggested ESP32-S3 pin mapping:**
-
-| Function | Pin |
-|----------|-----|
-| Left Blinker Switch | 19 |
-| Right Blinker Switch | 18 |
-| Hazard Switch (optional) | 17 |
-| Clutch | 21 |
-| Front Brake | 22 |
-| Rear Brake | 23 |
-| Stand (optional) | 11 |
-| Gear Detection (ADC Ladder) | 1 |
-| Wheel Sensor | 20 |
-| RPM Sensor | 21 |
-| IMU SDA/SCL | 28 / 29 |
-| Left Blinker Output | 25 |
-| Right Blinker Output | 26 |
-| Hazard Output | 27 |
-| High Beam | 43 |
-| Brake Light | 44 |
-| DRL | 2 |
-| Starter | 4 |
-| Shift Light RGB | 13 / 14 / 12 |
+| Feature | Details |
+|---------|---------|
+| **Smart Lighting** | 10 independent outputs, 4 blinker modes, RGB status LED |
+| **Fall Detection** | Roll angle > 70°, red warning light, NVS logging |
+| **Crash Detection** | Deceleration > 0.8G, automatic event logging |
+| **OBD-II Codes** | P1601 (fall), P1602 (crash), standard diagnostic interface |
+| **WiFi ELM327** | Real-time diagnostics on port 35000 |
+| **GPS Tracking** | Optional module, track logging with context |
+| **BLE Config** | Live threshold adjustment, command-based control |
+| **NVS Persistence** | Settings survive power loss |
 
 ---
 
-## Software Setup
+## 📋 5-Minute Setup
 
-1. Install **Arduino IDE** with **ESP32 Board Support** (esp32-s3 variant).
-2. Include libraries:
-   - `Preferences` (for NVS)
-   - `BLEDevice` (for BLE updates)
-   - `Wire` (I2C communication)
-   - `BMI160Gen` (IMU library)
-3. Flash the firmware to ESP32-S3.
+```bash
+# 1. Flash firmware
+platformio run -t upload -e esp32-s3
+
+# 2. Connect IMU (optional for fault detection)
+# GPIO 28 (SDA) ← BMI160 SDA
+# GPIO 29 (SCL) ← BMI160 SCL
+
+# 3. Connect to WiFi
+WiFi: ScramblerJhonjansonBCM | Password: 13374200
+
+# 4. Test
+# Tip bike > 70° → Red LED lights up
+# Query: nc 192.168.4.1 35000 → send "19" → see fault codes
+# Clear: Send BLE "CLEAR_FAULT=1"
+```
+
+See [QUICK_START.md](QUICK_START.md) for detailed walkthrough.
 
 ---
 
-## BLE Configuration
+## 🏗️ Architecture
 
-- Service UUID: `12345678-1234-1234-1234-1234567890ab`
-- Characteristic UUID: `abcd1234-5678-90ab-cdef-1234567890ab`
-- Example write strings to configure parameters:
-```text
-MAX_TORQUE=55
-MAX_KW=28
-RPM_UP=9500
-RPM_DOWN=3500
-TIME_LIMIT=5000
-DISTANCE_LIMIT=60
-YAW_THRESHOLD=10
-NUM_CYLINDERS=2
-WHEEL_CIRCUMFERENCE=2.1
-BLINKER_MODE=0                  (0=DIRECT, 1=TIME, 2=DISTANCE, 3=SMART)
-TRIP_RESET_A=1
-TRIP_RESET_B=1
-CLEAR_FAULT=1                   (1=all faults, 2=crash only, 4=fall only)
-FALL_THRESHOLD=70               (degrees, 0-90)
-CRASH_THRESHOLD=0.8             (G-force, 0-2.0)
+```
+┌─────────────────────────────────────────────┐
+│  Application (main.cpp)                     │
+│  Orchestrates services & ELM327/BLE         │
+├─────────────────────────────────────────────┤
+│  Services                                   │
+│  LightControl | FaultDetection | GPS        │
+├─────────────────────────────────────────────┤
+│  Interfaces (ILight, IIMU, IGPS)            │
+│  Clean abstraction layer                    │
+├─────────────────────────────────────────────┤
+│  Drivers                                    │
+│  MOSFETLight | BMI160Motion | GPSModule     │
+└─────────────────────────────────────────────┘
+```
+
+**Why modular?** Swap hardware easily, unit test logic, reuse components.
+
+---
+
+## 🔌 Hardware Essentials
+
+| Component | Purpose |
+|-----------|---------|
+| **ESP32-S3** | Main controller (WiFi, BLE, I2C) |
+| **BMI160 IMU** | Fall/crash detection (optional) |
+| **10× MOSFET Gates** | Control 12V loads (lights, starter) |
+| **Dashboard Indicators** | Ground switch or 12V switch support |
+
+**Full schematic**: [docs/HARDWARE.md](docs/HARDWARE.md)
+
+---
+
+## 📱 BLE Commands (Examples)
+
+```
+HEADLIGHT_DELAY=5          # Lights on 5 sec after start
+
+CLEAR_FAULT=1              # Clear all fault codes
+FALL_THRESHOLD=75          # Adjust fall sensitivity
+CRASH_THRESHOLD=1.0        # Adjust crash sensitivity
+
+BLINKER_MODE=3             # Smart mode (0=direct, 1=timed, 2=distance, 3=smart)
+TIME_LIMIT=5000            # Auto-cancel after 5 seconds
+DISTANCE_LIMIT=50          # Auto-cancel after 50 meters
+```
+
+**Full command list**: [docs/BLE_COMMANDS.md](docs/BLE_COMMANDS.md)
+
+---
+
+## 🔧 OBD-II Diagnostics
+
+**Connect**: `nc 192.168.4.1 35000` (WiFi ELM327)
+
+**Read Fault Codes** (Service 0x19):
+```
+Request:  19
+Response: 59 02 16 01 16 02
+          └─ P1601 (fall) + P1602 (crash)
+```
+
+**Clear Fault Codes** (Service 0x14):
+```
+Request:  14
+Response: 54             # Success
+```
+
+**Real-Time Sensor Data** (Custom PIDs):
+- `0221` → Fault status (0-3)
+- `0222` → Roll angle (degrees)
+- `0223` → Acceleration (0-1G)
+- `0224` → Fault timestamp
+- `0225` → Event counters (fall/crash)
+
+**Full PID reference**: [docs/OBD2.md](docs/OBD2.md)
+
+---
+
+## 📦 What's Included
+
+```
+src/
+├── interfaces/           ← Clean abstractions
+│   ├── ILight.h         (lighting interface)
+│   ├── IIMU.h           (sensor interface)
+│   └── IGPS.h           (location interface)
+├── drivers/             ← Hardware implementations
+│   ├── MOSFETLight.h    (GPIO → 12V converter)
+│   ├── BMI160Motion.h   (IMU driver)
+│   ├── GPSModule.h      (GPS driver)
+│   └── IndicatorLightAdapters.h  (ground vs 12V)
+├── services/            ← Business logic
+│   ├── LightControlService.h
+│   ├── FaultDetectionService.h
+│   └── GPSTrackingService.h
+└── main.cpp            ← Application entry
+
+docs/
+├── ARCHITECTURE.md      ← Design overview
+├── HARDWARE.md          ← Schematics & wiring
+├── LIGHTING.md          ← Light circuits & adapters
+├── FAULT_DETECTION.md   ← Fall/crash system
+├── OBD2.md              ← Diagnostic codes
+├── BLE_COMMANDS.md      ← Command reference
+└── TROUBLESHOOTING.md   ← Issues & fixes
 ```
 
 ---
 
-## OBD-II Diagnostics
+## 🧪 Testing Checklist
 
-Custom PIDs for fault detection (WiFi ELM327):
+- [ ] WiFi AP broadcasts (SSID visible)
+- [ ] BMI160 detects motion (roll angle changes)
+- [ ] Fall triggers at >70° (red LED turns on)
+- [ ] Crash triggers on hard braking (>0.8G)
+- [ ] OBD-II shows P1601/P1602 codes
+- [ ] BLE commands accepted
+- [ ] Settings persist after reboot
+- [ ] All 10 lights work independently
 
-| PID | Name | Command | Response | Notes |
-|-----|------|---------|----------|-------|
-| 0221 | Fault Status | `0221` | `41 21 XX` | 0=none, 1=fall, 2=crash, 3=both |
-| 0222 | Roll Angle | `0222` | `41 22 XX XX` | Degrees (signed 16-bit) |
-| 0223 | Acceleration | `0223` | `41 23 XX` | m/s² mapped to 0-255 |
-| 0224 | Fault Timestamp | `0224` | `41 24 XX XX XX XX` | Milliseconds (32-bit) |
-| 0225 | Event Counts | `0225` | `41 25 XX XX` | Fall count, Crash count |
-
-**Example**: Connect via telnet to ECU WiFi (port 35000) and query fault status:
-```
-telnet 192.168.4.1 35000
-0221
-→ 41 21 00  (no fault)
-→ 41 21 01  (fall detected)
-```
+**Issues?** → [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)
 
 ---
 
-## Safety Notes
+## ⚡ Power Notes
 
-- This ECU **does not switch high currents directly**. Use a **relay/fuse box** for all lights and starter.
-- Optional sensors (stand, hazard) can be left unconnected. Firmware automatically handles missing inputs.
-- Always test with power disconnected before wiring high-current components.
+| Mode | Current | Notes |
+|------|---------|-------|
+| Idle (WiFi AP) | 200mA @ 5V | ~1W |
+| Full load | 10A @ 12V + 200mA @ 5V | ~120W |
 
 ---
 
-## License
+## 📄 License
 
-MIT License — free to use and adapt for personal projects.
+MIT - Free for personal and commercial use.
+
+---
+
+## 🙋 Questions?
+
+1. Check [QUICK_START.md](QUICK_START.md)
+2. Check relevant [docs/](docs/) folder
+3. Review [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)
+4. Check Serial monitor for error messages
+
+---
+
+**Status**: ✅ Production-ready (v1.0)
+**Last Updated**: April 2026
 
