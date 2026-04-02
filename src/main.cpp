@@ -21,6 +21,7 @@
 #include "interfaces/ILight.h"
 #include "drivers/MOSFETLight.h"
 #include "services/LightControlService.h"
+#include "services/GearDetectionService.h"
 
 // ================= SETTINGS =================
 Preferences prefs;
@@ -61,6 +62,9 @@ bool STAND_SENSOR_INSTALLED = false;
 bool HAZARD_SWITCH_INSTALLED = false;
 bool IMU_INSTALLED = false;
 
+// ================= GEAR DETECTION SERVICE =================
+GearDetectionService* gear_service = nullptr;  // Initialized in setup()
+
 // ================= HEADLIGHT CONTROL =================
 bool low_beam = false;            // Low beam state (always on after startup delay)
 bool engine_running = false;      // Tracks if engine is running
@@ -98,17 +102,10 @@ unsigned long headlight_startup_delay = 5000;   // 5 seconds (configurable via B
 // ================= VARIABLES =================
 volatile float rpm = 0;
 volatile float speed = 0;
-int current_gear = 0;
 bool left_signal = false;
 bool right_signal = false;
 bool hazard_active = false;
 bool high_beam = false;
-
-// Gear detection ADC
-#define ADC_SAMPLES 3
-volatile uint16_t gear_adc_raw = 0;
-volatile int gear_adc_history[ADC_SAMPLES] = {0, 0, 0};
-volatile int gear_adc_avg = 0;
 
 // Brake detection (OR gate combines front + rear into single signal)
 volatile bool brake_active = false;
@@ -169,7 +166,6 @@ void update_distance();
 void read_imu();
 void calculate_rpm();
 void calculate_speed();
-void update_gear();
 void update_brake();
 void update_odometer();
 void check_triple_press();
@@ -399,6 +395,10 @@ void setup() {
     Serial.println("Fault detection system initialized with warning light");
   }
 
+  // Initialize gear detection service
+  gear_service = new GearDetectionService();
+  Serial.println("Gear detection service initialized");
+
   BLEDevice::init("MotoECU");
   pServer = BLEDevice::createServer();
   BLEService *pService =
@@ -419,7 +419,7 @@ void loop() {
   read_imu();
   calculate_rpm();
   calculate_speed();
-  update_gear();
+  if (gear_service != nullptr) gear_service->update();
   update_brake();
   update_odometer();
   check_triple_press();
@@ -511,41 +511,6 @@ void calculate_speed() {
     wheel_pulses = 0;
     last_calc = now;
   }
-}
-
-void update_gear() {
-  // Read ADC and update moving average
-  static int sample_index = 0;
-  gear_adc_raw = analogRead(GEAR_ADC_PIN);
-  gear_adc_history[sample_index] = gear_adc_raw;
-  sample_index = (sample_index + 1) % ADC_SAMPLES;
-
-  // Calculate moving average
-  int sum = 0;
-  for (int i = 0; i < ADC_SAMPLES; i++)
-    sum += gear_adc_history[i];
-  gear_adc_avg = sum / ADC_SAMPLES;
-
-  // Map ADC value to gear (with hysteresis bands)
-  // Full 3.3V range: 0.30V → 3.18V
-  // Ranges: N (74-126), 1 (239-291), 2 (389-442), 3 (533-612),
-  //         4 (485-530), 5 (649-705), 6 (978-1131)
-  if (gear_adc_avg >= 74 && gear_adc_avg <= 126) {
-    current_gear = 0;  // Neutral (1kΩ resistor, 0.30V)
-  } else if (gear_adc_avg >= 239 && gear_adc_avg <= 291) {
-    current_gear = 1;  // Gear 1 (3.3kΩ resistor, 0.78V)
-  } else if (gear_adc_avg >= 389 && gear_adc_avg <= 442) {
-    current_gear = 2;  // Gear 2 (6.8kΩ resistor, 1.26V)
-  } else if (gear_adc_avg >= 533 && gear_adc_avg <= 612) {
-    current_gear = 3;  // Gear 3 (12kΩ resistor, 1.74V)
-  } else if (gear_adc_avg >= 485 && gear_adc_avg <= 530) {
-    current_gear = 4;  // Gear 4 (10kΩ resistor, 1.65V)
-  } else if (gear_adc_avg >= 649 && gear_adc_avg <= 705) {
-    current_gear = 5;  // Gear 5 (20kΩ resistor, 2.20V)
-  } else if (gear_adc_avg >= 978 && gear_adc_avg <= 1131) {
-    current_gear = 6;  // Gear 6 (220kΩ resistor, 3.18V)
-  }
-  // else: maintain previous gear (between ranges = noise)
 }
 
 void update_brake() {
@@ -824,7 +789,8 @@ void handle_elm327() {
     } else if (cmd == "010D") {
       elmClient.printf("41 0D %02X\r>", int(speed));
     } else if (cmd == "011E") {
-      elmClient.printf("41 1E %02X\r>", current_gear);
+      uint8_t gear = (gear_service != nullptr) ? gear_service->getCurrentGear() : 0;
+      elmClient.printf("41 1E %02X\r>", gear);
     } else if (cmd == "0121") {
       uint8_t val = 0;
       if (left_signal)
@@ -1149,6 +1115,9 @@ void save_settings_to_nvs() {
 // ================= DEBUG HELPERS =================
 void print_gear_calibration() {
   // Call this during testing to verify ADC ranges for each gear
-  Serial.printf("Gear ADC Raw: %d, Avg: %d, Gear: %d\n", gear_adc_raw, gear_adc_avg,
-                current_gear);
+  if (gear_service != nullptr) {
+    Serial.printf("Gear ADC Raw: %d, Avg: %d, Gear: %d (%s)\n",
+                  gear_service->getRawADC(), gear_service->getAverageADC(),
+                  gear_service->getCurrentGear(), gear_service->getCurrentGearName());
+  }
 }

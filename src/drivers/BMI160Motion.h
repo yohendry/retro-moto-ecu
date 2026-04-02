@@ -36,9 +36,9 @@ private:
   int history_index = 0;
 
   // ========== CALIBRATION ==========
-  static const float G = 9.81;                         // Gravity (m/s²)
-  static const float DEG_TO_RAD = 0.0174533;
-  static const float RAD_TO_DEG = 57.2958;
+  static constexpr float G = 9.81f;                    // Gravity (m/s²)
+  static constexpr float IMU_DEG_TO_RAD = 0.0174533f;
+  static constexpr float IMU_RAD_TO_DEG = 57.2958f;
 
 public:
   /**
@@ -152,12 +152,12 @@ private:
   void calculate_angles() {
     // Roll: atan2(accel_y, accel_z)
     // Motorcycle tilts right = positive roll
-    roll_angle = atan2(accel_y, accel_z) * RAD_TO_DEG;
+    roll_angle = atan2(accel_y, accel_z) * IMU_RAD_TO_DEG;
 
     // Pitch: atan2(-accel_x, sqrt(accel_y² + accel_z²))
     // Forward acceleration = negative pitch
     float yz_magnitude = sqrt(accel_y * accel_y + accel_z * accel_z);
-    pitch_angle = atan2(-accel_x, yz_magnitude) * RAD_TO_DEG;
+    pitch_angle = atan2(-accel_x, yz_magnitude) * IMU_RAD_TO_DEG;
   }
 };
 

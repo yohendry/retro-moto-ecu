@@ -125,6 +125,11 @@ public:
     clear_dtc_codes_from_nvs(fault_mask);
   }
 
+  // ========== IMU ACCESS ==========
+
+  /** Public accessor for the IMU pointer (used by main loop for telemetry). */
+  IIMU* getIMU() const { return imu; }
+
   // ========== OBD-II DTC SUPPORT ==========
 
   /**

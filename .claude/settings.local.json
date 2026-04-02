@@ -2,7 +2,11 @@
   "permissions": {
     "allow": [
       "Bash(git add:*)",
-      "Bash(git commit:*)"
+      "Bash(git commit:*)",
+      "Bash(ls -la /Users/yohendry/projects/retro-moto-ecu/*.md)",
+      "Bash(platformio run:*)",
+      "Bash(git reset:*)",
+      "Bash(pio run:*)"
     ]
   }
 }
