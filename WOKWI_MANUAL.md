@@ -20,8 +20,8 @@ If the JSON doesn't load, build the circuit manually in Wokwi using these steps.
 3. **Resistor (3.3kΩ)** - Gear 1
 4. **Resistor (6.8kΩ)** - Gear 2
 5. **Resistor (12kΩ)** - Gear 3
-6. **Resistor (22kΩ)** - Gear 4
-7. **Resistor (47kΩ)** - Gear 5
+6. **Resistor (10kΩ)** - Gear 4
+7. **Resistor (20kΩ)** - Gear 5
 8. **Resistor (220kΩ)** - Gear 6
 
 **Connection**: All these resistors' TOP lead → Junction (from 10kΩ pull-up)
@@ -60,8 +60,8 @@ If the JSON doesn't load, build the circuit manually in Wokwi using these steps.
 - 3.3kΩ bottom → Switch 1 top
 - 6.8kΩ bottom → Switch 2 top
 - 12kΩ bottom → Switch 3 top
-- 22kΩ bottom → Switch 4 top
-- 47kΩ bottom → Switch 5 top
+- 10kΩ bottom → Switch 4 top
+- 20kΩ bottom → Switch 5 top
 - 220kΩ bottom → Switch 6 top
 
 ### Voltmeter
@@ -76,8 +76,8 @@ If the JSON doesn't load, build the circuit manually in Wokwi using these steps.
    - G1 (3.3kΩ) → **0.78V**
    - G2 (6.8kΩ) → **1.26V**
    - G3 (12kΩ) → **1.74V**
-   - G4 (22kΩ) → **2.22V**
-   - G5 (47kΩ) → **2.70V**
+   - G4 (10kΩ) → **1.65V**
+   - G5 (20kΩ) → **2.20V**
    - G6 (220kΩ) → **3.18V**
 
 ## Quick Reference Diagram

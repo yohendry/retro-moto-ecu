@@ -7,55 +7,64 @@
       "type": "wokwi-esp32-devkit-c-v4",
       "id": "esp",
       "top": -20,
-      "left": 200
+      "left": 200,
+      "attrs": {"name": "ESP32"}
     },
     {
       "type": "wokwi-resistor",
       "id": "pullup",
       "top": 80,
-      "left": 50
+      "left": 50,
+      "attrs": {"value": "10k"}
     },
     {
       "type": "wokwi-resistor",
       "id": "r_n",
       "top": 180,
-      "left": 0
+      "left": 0,
+      "attrs": {"value": "1k"}
     },
     {
       "type": "wokwi-resistor",
       "id": "r_1",
       "top": 180,
-      "left": 60
+      "left": 60,
+      "attrs": {"value": "3.3k"}
     },
     {
       "type": "wokwi-resistor",
       "id": "r_2",
       "top": 180,
-      "left": 120
+      "left": 120,
+      "attrs": {"value": "6.8k"}
     },
     {
       "type": "wokwi-resistor",
       "id": "r_3",
       "top": 180,
-      "left": 180
+      "left": 180,
+      "attrs": {"value": "12k"}
     },
     {
       "type": "wokwi-resistor",
       "id": "r_4",
       "top": 180,
-      "left": 240
+      "left": 240,
+      "attrs": {"value": "10k"}
     },
     {
       "type": "wokwi-resistor",
       "id": "r_5",
       "top": 180,
-      "left": 300
+      "left": 300,
+      "attrs": {"value": "20k"}
     },
     {
       "type": "wokwi-resistor",
       "id": "r_6",
       "top": 180,
-      "left": 360
+      "left": 360,
+      "attrs": {"value": "220k"}
     },
     {
       "type": "wokwi-switch",

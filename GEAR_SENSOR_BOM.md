@@ -10,7 +10,7 @@ Complete component list for the 7-position gear sensor resistor ladder circuit.
 - 3.3V power supply
 - 100nF filter capacitor on power rail
 - 10kΩ pull-up resistor (to GPIO 1)
-- 7-position resistor ladder (470Ω to 8.2kΩ)
+- 7-position resistor ladder (1kΩ to 220kΩ)
 - 7 toggle switches (one per gear)
 - Voltmeter for voltage observation
 - ESP32-S3 board (reference only)
@@ -21,7 +21,7 @@ Complete component list for the 7-position gear sensor resistor ladder circuit.
 3. Upload `diagram.json` from this repository
 4. Toggle switches one at a time (only ONE should be ON at any moment)
 5. Watch voltmeter voltage change as you switch between gears
-6. Observe voltage progression: 0.13V (Neutral) → 2.01V (Gear 6)
+6. Observe voltage progression: 0.30V (Neutral) → 3.18V (Gear 6)
 
 **Interactive Testing**:
 - Each switch closes the circuit to ground through its resistor
@@ -52,8 +52,8 @@ Complete component list for the 7-position gear sensor resistor ladder circuit.
 | 1 | R_1 | Gear 1 | 1/4W Carbon Film | 3.3kΩ | 1% | $0.02 | Position 1 → 0.78V |
 | 1 | R_2 | Gear 2 | 1/4W Carbon Film | 6.8kΩ | 1% | $0.02 | Position 2 → 1.26V |
 | 1 | R_3 | Gear 3 | 1/4W Carbon Film | 12kΩ | 1% | $0.02 | Position 3 → 1.74V |
-| 1 | R_4 | Gear 4 | 1/4W Carbon Film | 22kΩ | 1% | $0.02 | Position 4 → 2.22V |
-| 1 | R_5 | Gear 5 | 1/4W Carbon Film | 47kΩ | 1% | $0.02 | Position 5 → 2.70V |
+| 1 | R_4 | Gear 4 | 1/4W Carbon Film | 10kΩ | 1% | $0.02 | Position 4 → 1.65V |
+| 1 | R_5 | Gear 5 | 1/4W Carbon Film | 20kΩ | 1% | $0.02 | Position 5 → 2.20V |
 | 1 | R_6 | Gear 6 | 1/4W Carbon Film | 220kΩ | 1% | $0.02 | Position 6 → 3.18V |
 
 **Resistor Total**: 7 resistors × $0.02 = $0.14

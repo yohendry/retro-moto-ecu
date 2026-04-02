@@ -42,8 +42,8 @@ Complete step-by-step guide to build the 7-position gear sensor in Tinkercad.
    - **3.3k** (Gear 1)
    - **6.8k** (Gear 2)
    - **12k** (Gear 3)
-   - **22k** (Gear 4)
-   - **47k** (Gear 5)
+   - **10k** (Gear 4)
+   - **20k** (Gear 5)
    - **220k** (Gear 6)
 
 ### Add Switches (7 total)
@@ -91,8 +91,8 @@ Complete step-by-step guide to build the 7-position gear sensor in Tinkercad.
 - 3.3kΩ bottom → Switch 2 top (Gear 1)
 - 6.8kΩ bottom → Switch 3 top (Gear 2)
 - 12kΩ bottom → Switch 4 top (Gear 3)
-- 22kΩ bottom → Switch 5 top (Gear 4)
-- 47kΩ bottom → Switch 6 top (Gear 5)
+- 10kΩ bottom → Switch 5 top (Gear 4)
+- 20kΩ bottom → Switch 6 top (Gear 5)
 - 220kΩ bottom → Switch 7 top (Gear 6)
 
 ### Wire Switches to Ground
@@ -127,8 +127,8 @@ Double-click each component to add labels:
    - G1 (3.3kΩ) → **0.78V**
    - G2 (6.8kΩ) → **1.26V**
    - G3 (12kΩ) → **1.74V**
-   - G4 (22kΩ) → **2.22V**
-   - G5 (47kΩ) → **2.70V**
+   - G4 (10kΩ) → **1.65V**
+   - G5 (20kΩ) → **2.20V**
    - G6 (220kΩ) → **3.18V**
 
 ### With Voltmeter Component

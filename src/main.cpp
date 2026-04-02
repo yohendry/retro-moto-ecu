@@ -529,7 +529,7 @@ void update_gear() {
   // Map ADC value to gear (with hysteresis bands)
   // Full 3.3V range: 0.30V → 3.18V
   // Ranges: N (74-126), 1 (239-291), 2 (389-442), 3 (533-612),
-  //         4 (682-796), 5 (829-967), 6 (978-1131)
+  //         4 (485-530), 5 (649-705), 6 (978-1131)
   if (gear_adc_avg >= 74 && gear_adc_avg <= 126) {
     current_gear = 0;  // Neutral (1kΩ resistor, 0.30V)
   } else if (gear_adc_avg >= 239 && gear_adc_avg <= 291) {
@@ -538,10 +538,10 @@ void update_gear() {
     current_gear = 2;  // Gear 2 (6.8kΩ resistor, 1.26V)
   } else if (gear_adc_avg >= 533 && gear_adc_avg <= 612) {
     current_gear = 3;  // Gear 3 (12kΩ resistor, 1.74V)
-  } else if (gear_adc_avg >= 682 && gear_adc_avg <= 796) {
-    current_gear = 4;  // Gear 4 (22kΩ resistor, 2.22V)
-  } else if (gear_adc_avg >= 829 && gear_adc_avg <= 967) {
-    current_gear = 5;  // Gear 5 (47kΩ resistor, 2.70V)
+  } else if (gear_adc_avg >= 485 && gear_adc_avg <= 530) {
+    current_gear = 4;  // Gear 4 (10kΩ resistor, 1.65V)
+  } else if (gear_adc_avg >= 649 && gear_adc_avg <= 705) {
+    current_gear = 5;  // Gear 5 (20kΩ resistor, 2.20V)
   } else if (gear_adc_avg >= 978 && gear_adc_avg <= 1131) {
     current_gear = 6;  // Gear 6 (220kΩ resistor, 3.18V)
   }
