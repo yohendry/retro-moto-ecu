@@ -24,6 +24,12 @@
 #define FAULT_CRASH  0x02
 #define FAULT_BOTH   0x03
 
+// OBD-II Diagnostic Trouble Codes (DTCs)
+// Using manufacturer-specific range P1xxx (0x16xx in hex)
+#define DTC_FALL_DETECTED  0x1601   // P1601: Fall/Tip-Over Detected
+#define DTC_CRASH_DETECTED 0x1602   // P1602: Crash/Impact Detected
+#define DTC_MIL_ON         0x0001   // Malfunction Indicator Light status
+
 class FaultDetectionService {
 private:
   IIMU* imu;
@@ -116,6 +122,41 @@ public:
 
     // Log the clear action
     log_fault_clear_to_nvs(fault_mask);
+    clear_dtc_codes_from_nvs(fault_mask);
+  }
+
+  // ========== OBD-II DTC SUPPORT ==========
+
+  /**
+   * Get stored DTC codes from NVS
+   * @return Number of DTCs stored (0-2)
+   */
+  uint8_t getDTCCount() {
+    Preferences prefs;
+    prefs.begin("ECU", false);
+    uint8_t fall_dtc = prefs.getUChar("DTC_FALL", 0);
+    uint8_t crash_dtc = prefs.getUChar("DTC_CRASH", 0);
+    prefs.end();
+    return (fall_dtc ? 1 : 0) + (crash_dtc ? 1 : 0);
+  }
+
+  /**
+   * Get DTC codes as array (for OBD-II response)
+   * @return Pointer to array of DTC codes (max 2: fall, crash)
+   */
+  void getDTCCodes(uint16_t* dtc_array, uint8_t& count) {
+    count = 0;
+    Preferences prefs;
+    prefs.begin("ECU", false);
+
+    if (prefs.getUChar("DTC_FALL", 0)) {
+      dtc_array[count++] = DTC_FALL_DETECTED;  // 0x1601
+    }
+    if (prefs.getUChar("DTC_CRASH", 0)) {
+      dtc_array[count++] = DTC_CRASH_DETECTED;  // 0x1602
+    }
+
+    prefs.end();
   }
 
 private:
@@ -181,7 +222,7 @@ private:
 
   /**
    * Log fault event to NVS
-   * Stores: fault type, timestamp, increments counter
+   * Stores: fault type, timestamp, increments counter, stores DTC code
    */
   void log_fault_to_nvs(uint8_t fault_type) {
     Preferences prefs;
@@ -193,13 +234,17 @@ private:
     // Log timestamp
     prefs.putULong("FAULT_TIME", fault_timestamp);
 
-    // Increment event counters
+    // Increment event counters and store DTC codes
     if (fault_type == FAULT_FALL) {
       uint32_t fall_count = prefs.getULong("FALL_COUNT", 0);
       prefs.putULong("FALL_COUNT", fall_count + 1);
+      // Store DTC code for OBD-II readers
+      prefs.putUChar("DTC_FALL", 1);  // Flag: DTC_FALL_DETECTED (0x1601) is active
     } else if (fault_type == FAULT_CRASH) {
       uint32_t crash_count = prefs.getULong("CRASH_COUNT", 0);
       prefs.putULong("CRASH_COUNT", crash_count + 1);
+      // Store DTC code for OBD-II readers
+      prefs.putUChar("DTC_CRASH", 1);  // Flag: DTC_CRASH_DETECTED (0x1602) is active
     }
 
     prefs.end();
@@ -218,6 +263,23 @@ private:
     // Increment clear counter for tracking
     uint32_t clear_count = prefs.getULong("FAULT_CLEARS", 0);
     prefs.putULong("FAULT_CLEARS", clear_count + 1);
+
+    prefs.end();
+  }
+
+  /**
+   * Clear DTC codes from NVS (called when faults are cleared)
+   */
+  void clear_dtc_codes_from_nvs(uint8_t fault_mask) {
+    Preferences prefs;
+    prefs.begin("ECU", false);
+
+    if (fault_mask & FAULT_FALL) {
+      prefs.putUChar("DTC_FALL", 0);  // Clear fall DTC
+    }
+    if (fault_mask & FAULT_CRASH) {
+      prefs.putUChar("DTC_CRASH", 0);  // Clear crash DTC
+    }
 
     prefs.end();
   }

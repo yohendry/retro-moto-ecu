@@ -638,6 +638,47 @@ void handle_elm327() {
       elmClient.print("OK\r>");
     }
 
+    // ===== OBD-II SERVICE 0x19: READ DTC (Diagnostic Trouble Codes) =====
+    else if (cmd == "19") {
+      // Service 0x19: Read DTC
+      // Response format: 59 <num_dtc> <DTC1_HIGH> <DTC1_LOW> <DTC2_HIGH> <DTC2_LOW> ...
+      // DTCs are 2-byte codes, max 4 DTCs per response
+
+      uint16_t dtc_codes[2];
+      uint8_t dtc_count = 0;
+      if (fault_service != nullptr) {
+        fault_service->getDTCCodes(dtc_codes, dtc_count);
+      }
+
+      // Build response: 59 (service + 0x40) + DTC count + DTC values
+      if (dtc_count == 0) {
+        // No DTCs
+        elmClient.print("59 00\r>");
+      } else {
+        // Format: 59 <count> [<DTC_H> <DTC_L>] ...
+        elmClient.printf("59 %02X", dtc_count);
+        for (uint8_t i = 0; i < dtc_count; i++) {
+          uint8_t dtc_h = (dtc_codes[i] >> 8) & 0xFF;
+          uint8_t dtc_l = dtc_codes[i] & 0xFF;
+          elmClient.printf(" %02X %02X", dtc_h, dtc_l);
+        }
+        elmClient.print("\r>");
+      }
+    }
+
+    // ===== OBD-II SERVICE 0x14: CLEAR DTC =====
+    else if (cmd == "14") {
+      // Service 0x14: Clear DTC and stored values
+      // Response: 54 (service + 0x40) - No additional data
+
+      if (fault_service != nullptr) {
+        // Clear all DTCs
+        fault_service->clearFault(FAULT_BOTH);  // Clear both fall and crash
+      }
+      elmClient.print("54\r>");
+    }
+
+    // ===== STANDARD OBD-II MODE 01 (Show Current Data) =====
     else if (cmd == "010C") {
       int val = int(rpm * 4);
       int A = val / 256;
