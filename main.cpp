@@ -49,10 +49,10 @@ bool HAZARD_SWITCH_INSTALLED = false;
 bool IMU_INSTALLED = false;
 
 // ================= HEADLIGHT CONTROL =================
-bool low_beam = false;            // Low beam state (always on after 5sec delay)
+bool low_beam = false;            // Low beam state (always on after startup delay)
 bool engine_running = false;      // Tracks if engine is running
 unsigned long engine_start_time = 0;  // Timestamp when engine started
-const unsigned long HEADLIGHT_STARTUP_DELAY = 5000;   // 5 seconds in milliseconds
+unsigned long headlight_startup_delay = 5000;   // 5 seconds (configurable via BLE)
 
 // ================= PINS =================
 #define LEFT_SWITCH_PIN 19
@@ -158,6 +158,9 @@ void setup() {
   elmServer.begin();
 
   prefs.begin("ECU", false);
+
+  // Load headlight startup delay from NVS (default 5000ms = 5 seconds)
+  headlight_startup_delay = prefs.getULong("HEADLIGHT_DELAY", 5000);
 
   int input_pins[] = {LEFT_SWITCH_PIN,      RIGHT_SWITCH_PIN, HAZARD_SWITCH_PIN,
                       HIGH_BEAM_SWITCH_PIN, CLUTCH_PIN,       STAND_PIN,
@@ -452,12 +455,12 @@ void detect_engine_running() {
 }
 
 void update_headlights() {
-  // Check if 10 seconds have passed since engine start
+  // Check if configured delay has passed since engine start
   if (engine_running && engine_start_time > 0) {
     unsigned long elapsed = millis() - engine_start_time;
 
-    if (elapsed >= HEADLIGHT_STARTUP_DELAY) {
-      // 10 seconds have passed: activate low beam (unless overridden by high beam)
+    if (elapsed >= headlight_startup_delay) {
+      // Delay has passed: activate low beam (unless overridden by high beam)
       low_beam = true;
     }
   }
@@ -676,6 +679,19 @@ class MyCallbacks : public BLECharacteristicCallbacks {
           if (fault_service != nullptr) {
             fault_service->setCrashThreshold(val);
             Serial.printf("Crash threshold set to %.2f G\n", val);
+          }
+        }
+        // ===== HEADLIGHT CONTROL COMMANDS =====
+        else if (key == "HEADLIGHT_DELAY") {
+          // Configure headlight startup delay in seconds (0-30 seconds)
+          // HEADLIGHT_DELAY=5 → 5 seconds
+          // HEADLIGHT_DELAY=0 → lights on immediately
+          if (val >= 0 && val <= 30) {
+            headlight_startup_delay = (unsigned long)(val * 1000);  // Convert to milliseconds
+            prefs.putULong("HEADLIGHT_DELAY", headlight_startup_delay);
+            Serial.printf("Headlight startup delay set to %.0f seconds\n", val);
+          } else {
+            Serial.println("Invalid headlight delay (0-30 seconds)");
           }
         }
       }
