@@ -1,0 +1,642 @@
+#include <Arduino.h>
+#include <BLE2902.h>
+#include <BLEDevice.h>
+#include <BLEServer.h>
+#include <BLEUtils.h>
+#include <BMI160Gen.h>
+#include <Preferences.h>
+#include <WiFi.h>
+#include <Wire.h>
+
+// ================= MODULAR ARCHITECTURE =================
+#include "src/interfaces/IIMU.h"
+#include "src/drivers/BMI160Motion.h"
+#include "src/services/FaultDetectionService.h"
+
+// ================= SETTINGS =================
+Preferences prefs;
+
+// WiFi settings for ELM327
+const char *AP_SSID = "ScramblerJhonjansonBCM";
+const char *AP_PASS = "13374200";
+const int ELM_PORT = 35000;
+WiFiServer elmServer(ELM_PORT);
+WiFiClient elmClient;
+
+// Blinker modes
+enum blinker_mode { DIRECT_MODE, TIME_MODE, DISTANCE_MODE, SMART_MODE };
+enum blinker_mode CURRENT_MODE = SMART_MODE;
+unsigned long TIME_LIMIT = 5000; // ms
+float DISTANCE_LIMIT = 50.0;     // meters
+float YAW_THRESHOLD = 8.0;       // degrees
+
+// Shift light
+float MAX_TORQUE_RPM = 6500;
+float MAX_POWER_RPM = 8500;
+int NUM_CYLINDERS = 1;
+
+// Wheel / speed
+float WHEEL_CIRCUMFERENCE = 2.0; // meters
+int WHEEL_PULSES_PER_REV = 20;
+
+// Gears
+int NUM_GEARS = 6;
+float gear_ratios[6] = {3.0, 2.2, 1.8, 1.5, 1.2, 1.0};
+
+// Optional sensors
+bool STAND_SENSOR_INSTALLED = false;
+bool HAZARD_SWITCH_INSTALLED = false;
+bool IMU_INSTALLED = false;
+
+// ================= PINS =================
+#define LEFT_SWITCH_PIN 19
+#define RIGHT_SWITCH_PIN 18
+#define HAZARD_SWITCH_PIN 17
+#define HIGH_BEAM_SWITCH_PIN 16
+#define CLUTCH_PIN 21
+#define BRAKE_PIN 22          // Single GPIO pin: OR gate combines front + rear brakes
+#define STAND_PIN 11          // Changed from 15 (conflicted with LED_B_PIN)
+#define GEAR_ADC_PIN 1        // Single ADC pin for resistor ladder (GPIO 1, ADC1_CH0)
+#define WHEEL_SENSOR_PIN 20   // Moved away from JTAG pin 41
+#define RPM_SENSOR_PIN 21     // Moved away from JTAG pin 42
+
+#define IMU_SDA 28            // Changed to avoid conflicts
+#define IMU_SCL 29
+
+#define LEFT_BLINKER_EN 25
+#define RIGHT_BLINKER_EN 26
+#define HAZARD_EN 27
+#define HIGH_BEAM_EN 43
+#define BRAKE_LIGHT_EN 44
+#define DRL_EN 2
+#define STARTER_PIN 4
+
+#define LED_R_PIN 13
+#define LED_G_PIN 14
+#define LED_B_PIN 12          // Changed from 15 (fixed conflict)
+
+// ================= VARIABLES =================
+volatile float rpm = 0;
+volatile float speed = 0;
+int current_gear = 0;
+bool left_signal = false;
+bool right_signal = false;
+bool hazard_active = false;
+bool high_beam = false;
+
+// Gear detection ADC
+#define ADC_SAMPLES 3
+volatile uint16_t gear_adc_raw = 0;
+volatile int gear_adc_history[ADC_SAMPLES] = {0, 0, 0};
+volatile int gear_adc_avg = 0;
+
+// Brake detection (OR gate combines front + rear into single signal)
+volatile bool brake_active = false;
+
+unsigned long left_press_times[3] = {0, 0, 0};
+unsigned long right_press_times[3] = {0, 0, 0};
+
+float left_distance = 0;
+float right_distance = 0;
+volatile int wheel_pulses = 0;
+volatile int rpm_pulses = 0;
+
+BMI160 imu;
+float yaw_angle = 0.0;
+
+// ================= FAULT DETECTION SYSTEM =================
+BMI160Motion imu_motion;                    // IMU driver (implements IIMU)
+FaultDetectionService* fault_service = nullptr;  // Initialized in setup()
+
+// Odometer / Trips
+float odometer_total = 0.0;
+float trip_a = 0.0;
+float trip_b = 0.0;
+
+// ================= BLE & ELM =================
+BLEServer *pServer = nullptr;
+BLECharacteristic *pCharacteristic = nullptr;
+
+bool elm_echo = true;
+bool elm_spaces = false;
+bool elm_headers = false;
+
+// ================== FUNCTION PROTOTYPES ==================
+void wheel_pulse_isr();
+void rpm_pulse_isr();
+void read_inputs();
+void update_distance();
+void read_imu();
+void calculate_rpm();
+void calculate_speed();
+void update_gear();
+void update_odometer();
+void check_triple_press();
+void update_hazard();
+void update_blinker_logic();
+void update_high_beam();
+void update_starter_logic();
+void update_shift_light();
+void send_outputs();
+void handle_elm327();
+void save_settings_to_nvs();
+
+// ================== SETUP ==================
+void setup() {
+  Serial.begin(115200);
+
+  // Start WiFi Access Point
+  WiFi.softAP(AP_SSID, AP_PASS);
+  elmServer.begin();
+
+  prefs.begin("ECU", false);
+
+  int input_pins[] = {LEFT_SWITCH_PIN,      RIGHT_SWITCH_PIN, HAZARD_SWITCH_PIN,
+                      HIGH_BEAM_SWITCH_PIN, CLUTCH_PIN,       STAND_PIN,
+                      WHEEL_SENSOR_PIN,     RPM_SENSOR_PIN};
+  for (int i = 0; i < sizeof(input_pins) / sizeof(int); i++)
+    pinMode(input_pins[i], INPUT_PULLUP);
+
+  // Configure ADC for gear detection
+  analogSetPinAttenuation(GEAR_ADC_PIN, ADC_11db);  // Full 0-3.3V range
+  pinMode(GEAR_ADC_PIN, INPUT);
+
+  int output_pins[] = {LEFT_BLINKER_EN, RIGHT_BLINKER_EN, HAZARD_EN,
+                       HIGH_BEAM_EN,    BRAKE_LIGHT_EN,   DRL_EN,
+                       STARTER_PIN,     LED_R_PIN,        LED_G_PIN,
+                       LED_B_PIN};
+  for (int i = 0; i < sizeof(output_pins) / sizeof(int); i++)
+    pinMode(output_pins[i], OUTPUT);
+
+  attachInterrupt(digitalPinToInterrupt(WHEEL_SENSOR_PIN), wheel_pulse_isr,
+                  RISING);
+  attachInterrupt(digitalPinToInterrupt(RPM_SENSOR_PIN), rpm_pulse_isr, RISING);
+
+  Wire.begin(IMU_SDA, IMU_SCL);
+  if (IMU_INSTALLED && !imu.begin())
+    Serial.println("IMU not detected");
+
+  // Initialize fault detection system (uses red LED on GPIO 13)
+  if (IMU_INSTALLED) {
+    if (imu_motion.begin()) {
+      fault_service = new FaultDetectionService(&imu_motion, LED_R_PIN);
+      Serial.println("Fault detection system initialized");
+    } else {
+      Serial.println("Failed to initialize fault detection");
+    }
+  }
+
+  BLEDevice::init("MotoECU");
+  pServer = BLEDevice::createServer();
+  BLEService *pService =
+      pServer->createService("12345678-1234-1234-1234-1234567890ab");
+  pCharacteristic = pService->createCharacteristic(
+      "abcd1234-5678-90ab-cdef-1234567890ab",
+      BLECharacteristic::PROPERTY_READ | BLECharacteristic::PROPERTY_WRITE);
+  pCharacteristic->addDescriptor(new BLE2902());
+  pCharacteristic->setCallbacks(new MyCallbacks());
+  pService->start();
+  BLEDevice::startAdvertising();
+}
+
+// ================= LOOP ==================
+void loop() {
+  read_inputs();
+  update_distance();
+  read_imu();
+  calculate_rpm();
+  calculate_speed();
+  update_gear();
+  update_brake();
+  update_odometer();
+  check_triple_press();
+  update_hazard();
+  update_blinker_logic();
+  update_high_beam();
+  update_starter_logic();
+  update_shift_light();
+  send_outputs();
+  handle_elm327();
+  delay(20);
+}
+
+// ================== ISR =================
+void IRAM_ATTR wheel_pulse_isr() { wheel_pulses++; }
+void IRAM_ATTR rpm_pulse_isr() { rpm_pulses++; }
+
+// ================== PLACEHOLDER FUNCTIONS ==================
+void read_inputs() {
+  left_signal = !digitalRead(LEFT_SWITCH_PIN);
+  right_signal = !digitalRead(RIGHT_SWITCH_PIN);
+  hazard_active = HAZARD_SWITCH_INSTALLED && !digitalRead(HAZARD_SWITCH_PIN);
+  high_beam = !digitalRead(HIGH_BEAM_SWITCH_PIN);
+}
+
+void update_distance() {
+  float distance_per_pulse = WHEEL_CIRCUMFERENCE / WHEEL_PULSES_PER_REV;
+  left_distance += left_signal ? distance_per_pulse : 0;
+  right_distance += right_signal ? distance_per_pulse : 0;
+}
+
+void read_imu() {
+  if (IMU_INSTALLED && fault_service != nullptr) {
+    // Update IMU driver (reads accel/gyro, calculates angles)
+    imu_motion.update();
+
+    // Get yaw angle from IMU for legacy compatibility
+    yaw_angle = imu_motion.getYawAngle();
+
+    // Update fault detection (checks for falls/crashes)
+    fault_service->update();
+  }
+}
+
+void calculate_rpm() {
+  // Called every 20ms, so multiply by 50 to annualize
+  // Assumes 2 pulses per crankshaft revolution (1 per spark)
+  rpm = rpm_pulses * 50.0 * 60.0 / 2.0;
+  rpm_pulses = 0;
+}
+
+void calculate_speed() {
+  // Called every 20ms (50 times per second)
+  // Calculate speed in km/h from wheel pulses
+  static unsigned long last_calc = 0;
+  unsigned long now = millis();
+
+  if (now - last_calc >= 100) {  // Update speed every 100ms
+    float distance_per_pulse = WHEEL_CIRCUMFERENCE / WHEEL_PULSES_PER_REV;
+    float distance_traveled = wheel_pulses * distance_per_pulse;  // meters
+    float time_interval = (now - last_calc) / 1000.0;             // seconds
+
+    speed = (distance_traveled / time_interval) * 3.6;  // Convert m/s to km/h
+    wheel_pulses = 0;
+    last_calc = now;
+  }
+}
+
+void update_gear() {
+  // Read ADC and update moving average
+  static int sample_index = 0;
+  gear_adc_raw = analogRead(GEAR_ADC_PIN);
+  gear_adc_history[sample_index] = gear_adc_raw;
+  sample_index = (sample_index + 1) % ADC_SAMPLES;
+
+  // Calculate moving average
+  int sum = 0;
+  for (int i = 0; i < ADC_SAMPLES; i++)
+    sum += gear_adc_history[i];
+  gear_adc_avg = sum / ADC_SAMPLES;
+
+  // Map ADC value to gear (with hysteresis bands)
+  // Ranges: N (80-250), 1 (250-400), 2 (450-600), 3 (800-950),
+  //         4 (1250-1380), 5 (1850-2000), 6 (2400-2580)
+  if (gear_adc_avg >= 80 && gear_adc_avg <= 250) {
+    current_gear = 0;  // Neutral (470Ω resistor)
+  } else if (gear_adc_avg >= 250 && gear_adc_avg <= 400) {
+    current_gear = 1;  // Gear 1 (820Ω resistor)
+  } else if (gear_adc_avg >= 450 && gear_adc_avg <= 600) {
+    current_gear = 2;  // Gear 2 (1.5kΩ resistor)
+  } else if (gear_adc_avg >= 800 && gear_adc_avg <= 950) {
+    current_gear = 3;  // Gear 3 (2.7kΩ resistor)
+  } else if (gear_adc_avg >= 1250 && gear_adc_avg <= 1380) {
+    current_gear = 4;  // Gear 4 (3.9kΩ resistor)
+  } else if (gear_adc_avg >= 1850 && gear_adc_avg <= 2000) {
+    current_gear = 5;  // Gear 5 (5.6kΩ resistor)
+  } else if (gear_adc_avg >= 2400 && gear_adc_avg <= 2580) {
+    current_gear = 6;  // Gear 6 (8.2kΩ resistor)
+  }
+  // else: maintain previous gear (between ranges = noise)
+}
+
+void update_brake() {
+  // OR gate combines both brakes into a single signal
+  // GPIO 22 reads the output of the OR gate
+  // LOW = no braking, HIGH = either front or rear brake active
+  brake_active = !digitalRead(BRAKE_PIN);  // Inverted (INPUT_PULLUP)
+}
+
+void update_odometer() {
+  static float pulse_distance_accumulator = 0;
+  float distance_per_pulse = WHEEL_CIRCUMFERENCE / WHEEL_PULSES_PER_REV;
+
+  if (wheel_pulses > 0) {
+    pulse_distance_accumulator += wheel_pulses * distance_per_pulse;
+    odometer_total += wheel_pulses * distance_per_pulse;
+    trip_a += wheel_pulses * distance_per_pulse;
+    trip_b += wheel_pulses * distance_per_pulse;
+    wheel_pulses = 0;
+
+    static int save_counter = 0;
+    save_counter += 1;
+    if (save_counter >= 100) {
+      prefs.putFloat("ODO_TOTAL", odometer_total);
+      prefs.putFloat("TRIP_A", trip_a);
+      prefs.putFloat("TRIP_B", trip_b);
+      save_counter = 0;
+    }
+  }
+}
+
+void check_triple_press() {
+  static unsigned long left_times[3] = {0, 0, 0};
+  static unsigned long right_times[3] = {0, 0, 0};
+  unsigned long now = millis();
+
+  if (!digitalRead(LEFT_SWITCH_PIN)) {
+    left_times[0] = left_times[1];
+    left_times[1] = left_times[2];
+    left_times[2] = now;
+    if (left_times[2] - left_times[0] < 1000)
+      hazard_active = true;
+  }
+
+  if (!digitalRead(RIGHT_SWITCH_PIN)) {
+    right_times[0] = right_times[1];
+    right_times[1] = right_times[2];
+    right_times[2] = now;
+    if (right_times[2] - right_times[0] < 1000)
+      hazard_active = true;
+  }
+}
+
+void update_hazard() { digitalWrite(HAZARD_EN, hazard_active ? HIGH : LOW); }
+
+void update_blinker_logic() {
+  if (hazard_active) {
+    digitalWrite(LEFT_BLINKER_EN, HIGH);
+    digitalWrite(RIGHT_BLINKER_EN, HIGH);
+    return;
+  }
+
+  static unsigned long left_expiration_time = 0;
+  static unsigned long right_expiration_time = 0;
+  unsigned long now = millis();
+
+  switch (CURRENT_MODE) {
+  case DIRECT_MODE:
+    // Simplest mode: left signal → left blinker, right signal → right blinker
+    // Both can be on at the same time
+    digitalWrite(LEFT_BLINKER_EN, left_signal ? HIGH : LOW);
+    digitalWrite(RIGHT_BLINKER_EN, right_signal ? HIGH : LOW);
+    break;
+
+  case TIME_MODE:
+    // When switch pressed, set expiration time
+    if (left_signal && left_expiration_time == 0)
+      left_expiration_time = now + TIME_LIMIT;
+    // Blinker stays on until expiration time, even after switch released
+    bool left_active = (now < left_expiration_time);
+    if (!left_active)
+      left_expiration_time = 0;
+
+    if (right_signal && right_expiration_time == 0)
+      right_expiration_time = now + TIME_LIMIT;
+    bool right_active = (now < right_expiration_time);
+    if (!right_active)
+      right_expiration_time = 0;
+
+    digitalWrite(LEFT_BLINKER_EN, left_active ? HIGH : LOW);
+    digitalWrite(RIGHT_BLINKER_EN, right_active ? HIGH : LOW);
+    break;
+  case DISTANCE_MODE:
+    digitalWrite(LEFT_BLINKER_EN,
+                 (left_signal && left_distance < DISTANCE_LIMIT) ? HIGH : LOW);
+    digitalWrite(RIGHT_BLINKER_EN,
+                 (right_signal && right_distance < DISTANCE_LIMIT) ? HIGH
+                                                                   : LOW);
+    break;
+  case SMART_MODE:
+    digitalWrite(
+        LEFT_BLINKER_EN,
+        (left_signal && (!IMU_INSTALLED || abs(yaw_angle) < YAW_THRESHOLD))
+            ? HIGH
+            : LOW);
+    digitalWrite(
+        RIGHT_BLINKER_EN,
+        (right_signal && (!IMU_INSTALLED || abs(yaw_angle) < YAW_THRESHOLD))
+            ? HIGH
+            : LOW);
+    break;
+  }
+}
+
+void update_high_beam() { digitalWrite(HIGH_BEAM_EN, high_beam ? HIGH : LOW); }
+
+void update_starter_logic() {
+  if (digitalRead(STARTER_PIN) == LOW) {
+    if (!STAND_SENSOR_INSTALLED || digitalRead(STAND_PIN) == HIGH) {
+      digitalWrite(STARTER_PIN, HIGH);
+    } else
+      digitalWrite(STARTER_PIN, LOW);
+  }
+}
+
+void update_shift_light() {
+  // If fault detection is active, let it control the red LED
+  if (fault_service != nullptr && fault_service->getFaultStatus() != FAULT_NONE) {
+    // Fault active: red LED is controlled by fault detection service
+    // Only control green and blue LEDs
+    analogWrite(LED_G_PIN, 0);
+    analogWrite(LED_B_PIN, 0);
+    return;  // Skip normal shift light logic
+  }
+
+  // Normal shift light operation (no faults)
+  if (rpm < MAX_TORQUE_RPM) {
+    analogWrite(LED_G_PIN, 255);
+    analogWrite(LED_B_PIN, 0);
+    analogWrite(LED_R_PIN, 0);
+  } else if (rpm < MAX_POWER_RPM) {
+    analogWrite(LED_G_PIN, 0);
+    analogWrite(LED_B_PIN, 255);
+    analogWrite(LED_R_PIN, 0);
+  } else {
+    analogWrite(LED_R_PIN, 255);
+    analogWrite(LED_G_PIN, 0);
+    analogWrite(LED_B_PIN, 0);
+  }
+}
+
+void send_outputs() {
+  // Brake light control: OR gate output controls brake light
+  digitalWrite(BRAKE_LIGHT_EN, brake_active ? HIGH : LOW);
+}
+
+void handle_elm327() {
+  if (!elmClient || !elmClient.connected()) {
+    elmClient = elmServer.available();
+  }
+
+  if (elmClient && elmClient.available()) {
+    String cmd = elmClient.readStringUntil('\r');
+    cmd.trim();
+    cmd.toUpperCase();
+
+    if (cmd == "ATZ") {
+      elmClient.print("ELM327 v1.0\r>");
+    } else if (cmd == "ATE0") {
+      elm_echo = false;
+      elmClient.print("OK\r>");
+    } else if (cmd == "ATE1") {
+      elm_echo = true;
+      elmClient.print("OK\r>");
+    } else if (cmd == "ATL0") {
+      elmClient.print("OK\r>");
+    } else if (cmd == "ATS0") {
+      elm_spaces = false;
+      elmClient.print("OK\r>");
+    } else if (cmd == "ATS1") {
+      elm_spaces = true;
+      elmClient.print("OK\r>");
+    } else if (cmd == "ATSP0") {
+      elmClient.print("OK\r>");
+    }
+
+    else if (cmd == "010C") {
+      int val = int(rpm * 4);
+      int A = val / 256;
+      int B = val % 256;
+      elmClient.printf("41 0C %02X %02X\r>", A, B);
+    } else if (cmd == "010D") {
+      elmClient.printf("41 0D %02X\r>", int(speed));
+    } else if (cmd == "011E") {
+      elmClient.printf("41 1E %02X\r>", current_gear);
+    } else if (cmd == "0121") {
+      uint8_t val = 0;
+      if (left_signal)
+        val |= 0x01;
+      if (right_signal)
+        val |= 0x02;
+      elmClient.printf("41 21 %02X\r>", val);
+    } else if (cmd == "0131") {
+      elmClient.printf("41 31 %04X\r>", (int)odometer_total);
+    } else if (cmd == "0132") {
+      elmClient.printf("41 32 %04X %04X\r>", (int)trip_a, (int)trip_b);
+    }
+
+    // ===== CUSTOM FAULT DETECTION PIDs =====
+    else if (cmd == "0221") {
+      // Fault Status (FAULT_NONE=0, FAULT_FALL=1, FAULT_CRASH=2, FAULT_BOTH=3)
+      uint8_t status = (fault_service != nullptr) ? fault_service->getFaultStatus() : FAULT_NONE;
+      elmClient.printf("41 21 %02X\r>", status);
+    } else if (cmd == "0222") {
+      // Roll Angle (degrees, 2 bytes signed)
+      int16_t roll = (fault_service != nullptr) ? (int16_t)fault_service->imu->getRollAngle() : 0;
+      int A = (roll >> 8) & 0xFF;
+      int B = roll & 0xFF;
+      elmClient.printf("41 22 %02X %02X\r>", A, B);
+    } else if (cmd == "0223") {
+      // Acceleration (m/s², 1 byte, 0.1G resolution)
+      float accel = (fault_service != nullptr) ? fault_service->imu->getAccelX() : 0.0;
+      uint8_t accel_byte = (uint8_t)((accel / 9.81) * 255.0);  // Convert to 0-1G range
+      elmClient.printf("41 23 %02X\r>", accel_byte);
+    } else if (cmd == "0224") {
+      // Fault Timestamp (milliseconds, 4 bytes)
+      uint32_t timestamp = (fault_service != nullptr) ? fault_service->getFaultTimestamp() : 0;
+      int A = (timestamp >> 24) & 0xFF;
+      int B = (timestamp >> 16) & 0xFF;
+      int C = (timestamp >> 8) & 0xFF;
+      int D = timestamp & 0xFF;
+      elmClient.printf("41 24 %02X %02X %02X %02X\r>", A, B, C, D);
+    } else if (cmd == "0225") {
+      // Event Counts (Fall count, Crash count)
+      Preferences prefs;
+      prefs.begin("ECU", false);
+      uint32_t fall_count = prefs.getULong("FALL_COUNT", 0);
+      uint32_t crash_count = prefs.getULong("CRASH_COUNT", 0);
+      prefs.end();
+      uint8_t fall_byte = (fall_count > 255) ? 255 : (uint8_t)fall_count;
+      uint8_t crash_byte = (crash_count > 255) ? 255 : (uint8_t)crash_count;
+      elmClient.printf("41 25 %02X %02X\r>", fall_byte, crash_byte);
+    }
+
+    else {
+      elmClient.print("?\r>");
+    }
+  }
+}
+
+// ================= BLE CALLBACKS =================
+class MyCallbacks : public BLECharacteristicCallbacks {
+  void onWrite(BLECharacteristic *pChar) {
+    std::string value = pChar->getValue();
+    if (value.length() > 0) {
+      String s = String(value.c_str());
+      s.trim();
+
+      // Parse key=value format (e.g., "WHEEL_CIRC=2.0")
+      int eqPos = s.indexOf('=');
+      if (eqPos > 0) {
+        String key = s.substring(0, eqPos);
+        String valStr = s.substring(eqPos + 1);
+        float val = valStr.toFloat();
+
+        key.toUpperCase();
+
+        if (key == "WHEEL_CIRC") {
+          WHEEL_CIRCUMFERENCE = val;
+          prefs.putFloat("WHEEL_CIRC", WHEEL_CIRCUMFERENCE);
+        } else if (key == "TIME_LIMIT") {
+          TIME_LIMIT = (unsigned long)val;
+          prefs.putULong("TIME_LIMIT", TIME_LIMIT);
+        } else if (key == "DIST_LIMIT") {
+          DISTANCE_LIMIT = val;
+          prefs.putFloat("DIST_LIMIT", DISTANCE_LIMIT);
+        } else if (key == "YAW_THRESHOLD") {
+          YAW_THRESHOLD = val;
+        } else if (key == "MAX_TORQUE_RPM") {
+          MAX_TORQUE_RPM = val;
+        } else if (key == "MAX_POWER_RPM") {
+          MAX_POWER_RPM = val;
+        } else if (key == "BLINKER_MODE") {
+          int mode = (int)val;
+          if (mode >= 0 && mode <= 3)
+            CURRENT_MODE = (blinker_mode)mode;
+        } else if (key == "TRIP_RESET_A") {
+          trip_a = 0;
+          prefs.putFloat("TRIP_A", trip_a);
+        } else if (key == "TRIP_RESET_B") {
+          trip_b = 0;
+          prefs.putFloat("TRIP_B", trip_b);
+        }
+        // ===== FAULT DETECTION COMMANDS =====
+        else if (key == "CLEAR_FAULT") {
+          // CLEAR_FAULT=1 → clear all faults
+          // CLEAR_FAULT=2 → clear crash fault only
+          // CLEAR_FAULT=4 → clear fall fault only
+          if (fault_service != nullptr) {
+            uint8_t fault_mask = (uint8_t)val;
+            fault_service->clearFault(fault_mask);
+            Serial.printf("Fault cleared: mask=%d\n", fault_mask);
+          }
+        } else if (key == "FALL_THRESHOLD") {
+          // Configure fall detection threshold (degrees)
+          if (fault_service != nullptr) {
+            fault_service->setFallThreshold(val);
+            Serial.printf("Fall threshold set to %.1f degrees\n", val);
+          }
+        } else if (key == "CRASH_THRESHOLD") {
+          // Configure crash detection threshold (G-force)
+          if (fault_service != nullptr) {
+            fault_service->setCrashThreshold(val);
+            Serial.printf("Crash threshold set to %.2f G\n", val);
+          }
+        }
+      }
+    }
+  }
+};
+
+void save_settings_to_nvs() {
+  prefs.putULong("TIME_LIMIT", TIME_LIMIT);
+  prefs.putFloat("DIST_LIMIT", DISTANCE_LIMIT);
+  prefs.putFloat("WHEEL_CIRC", WHEEL_CIRCUMFERENCE);
+}
+
+// ================= DEBUG HELPERS =================
+void print_gear_calibration() {
+  // Call this during testing to verify ADC ranges for each gear
+  Serial.printf("Gear ADC Raw: %d, Avg: %d, Gear: %d\n", gear_adc_raw, gear_adc_avg,
+                current_gear);
+}
