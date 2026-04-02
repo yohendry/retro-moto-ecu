@@ -11,6 +11,10 @@
 #include <SPIFFS.h>
 #include <ArduinoJson.h>
 
+// ================= CONFIGURATION =================
+#include "config/PinDefinitions.h"
+#include "config/Config.h"
+
 // ================= MODULAR ARCHITECTURE =================
 #include "interfaces/IIMU.h"
 #include "drivers/BMI160Motion.h"
@@ -23,89 +27,36 @@
 #include "services/LightControlService.h"
 #include "services/GearDetectionService.h"
 
-// ================= SETTINGS =================
+// ================= RUNTIME STATE =================
 Preferences prefs;
 
-// WiFi settings for ELM327 & Web Server
-const char *AP_SSID = "ScramblerJhonjansonBCM";
-const char *AP_PASS = "13374200";
-const int ELM_PORT = 35000;
-const int WEB_PORT = 80;
 WiFiServer elmServer(ELM_PORT);
 WiFiClient elmClient;
 WebServer webServer(WEB_PORT);
 unsigned long web_last_update = 0;
-const unsigned long WEB_UPDATE_INTERVAL = 200;  // Send updates every 200ms
 
-// Blinker modes
-enum blinker_mode { DIRECT_MODE, TIME_MODE, DISTANCE_MODE, SMART_MODE };
-enum blinker_mode CURRENT_MODE = SMART_MODE;
-unsigned long TIME_LIMIT = 5000; // ms
-float DISTANCE_LIMIT = 50.0;     // meters
-float YAW_THRESHOLD = 8.0;       // degrees
+// ================= RUNTIME-CONFIGURABLE PARAMETERS (initialized from Config defaults) =================
+blinker_mode CURRENT_MODE = DEFAULT_BLINKER_MODE;
+unsigned long TIME_LIMIT = DEFAULT_TIME_LIMIT;
+float DISTANCE_LIMIT = DEFAULT_DISTANCE_LIMIT;
+float YAW_THRESHOLD = DEFAULT_YAW_THRESHOLD;
+float MAX_TORQUE_RPM = DEFAULT_MAX_TORQUE_RPM;
+float MAX_POWER_RPM = DEFAULT_MAX_POWER_RPM;
+float WHEEL_CIRCUMFERENCE = DEFAULT_WHEEL_CIRCUMFERENCE;
 
-// Shift light
-float MAX_TORQUE_RPM = 6500;
-float MAX_POWER_RPM = 8500;
-int NUM_CYLINDERS = 1;
-
-// Wheel / speed
-float WHEEL_CIRCUMFERENCE = 2.0; // meters
-int WHEEL_PULSES_PER_REV = 20;
-
-// Gears
-int NUM_GEARS = 6;
-float gear_ratios[6] = {3.0, 2.2, 1.8, 1.5, 1.2, 1.0};
-
-// Optional sensors
-bool STAND_SENSOR_INSTALLED = false;
-bool HAZARD_SWITCH_INSTALLED = false;
-bool IMU_INSTALLED = false;
-
-// ================= GEAR DETECTION SERVICE =================
-GearDetectionService* gear_service = nullptr;  // Initialized in setup()
-
-// ================= HEADLIGHT CONTROL =================
-bool low_beam = false;            // Low beam state (always on after startup delay)
-bool engine_running = false;      // Tracks if engine is running
-unsigned long engine_start_time = 0;  // Timestamp when engine started
-unsigned long headlight_startup_delay = 5000;   // 5 seconds (configurable via BLE)
-
-// ================= PINS =================
-#define LEFT_SWITCH_PIN 19
-#define RIGHT_SWITCH_PIN 18
-#define HAZARD_SWITCH_PIN 17
-#define HIGH_BEAM_SWITCH_PIN 16
-#define CLUTCH_PIN 21
-#define BRAKE_PIN 22          // Single GPIO pin: OR gate combines front + rear brakes
-#define STAND_PIN 11          // Changed from 15 (conflicted with LED_B_PIN)
-#define GEAR_ADC_PIN 1        // Single ADC pin for resistor ladder (GPIO 1, ADC1_CH0)
-#define WHEEL_SENSOR_PIN 20   // Moved away from JTAG pin 41
-#define RPM_SENSOR_PIN 21     // Moved away from JTAG pin 42
-
-#define IMU_SDA 28            // Changed to avoid conflicts
-#define IMU_SCL 29
-
-#define LEFT_BLINKER_EN 25
-#define RIGHT_BLINKER_EN 26
-#define HAZARD_EN 27
-#define LOW_BEAM_EN 30        // Low beam (always on by default after 10sec delay)
-#define HIGH_BEAM_EN 43       // High beam (overrides low beam when switch active)
-#define BRAKE_LIGHT_EN 44
-#define DRL_EN 2
-#define STARTER_PIN 4
-
-#define LED_R_PIN 13
-#define LED_G_PIN 14
-#define LED_B_PIN 12          // Changed from 15 (fixed conflict)
-
-// ================= VARIABLES =================
+// ================= DYNAMIC STATE VARIABLES =================
 volatile float rpm = 0;
 volatile float speed = 0;
 bool left_signal = false;
 bool right_signal = false;
 bool hazard_active = false;
 bool high_beam = false;
+
+// Headlight state
+bool low_beam = false;            // Low beam state (always on after startup delay)
+bool engine_running = false;      // Tracks if engine is running
+unsigned long engine_start_time = 0;  // Timestamp when engine started
+unsigned long headlight_startup_delay = DEFAULT_HEADLIGHT_STARTUP_DELAY;  // Configurable via BLE
 
 // Brake detection (OR gate combines front + rear into single signal)
 volatile bool brake_active = false;
@@ -144,6 +95,9 @@ MOSFETLight* light_rgb_red = nullptr;
 MOSFETLight* light_rgb_green = nullptr;
 MOSFETLight* light_rgb_blue = nullptr;
 LightControlService* light_service = nullptr;  // Service orchestrates all lights
+
+// ================= GEAR DETECTION SERVICE =================
+GearDetectionService* gear_service = nullptr;  // Initialized in setup()
 
 // Odometer / Trips
 float odometer_total = 0.0;
@@ -317,7 +271,7 @@ void setup() {
     pinMode(input_pins[i], INPUT_PULLUP);
 
   // Configure ADC for gear detection
-  analogSetPinAttenuation(GEAR_ADC_PIN, ADC_11db);  // Full 0-3.3V range
+  analogSetPinAttenuation(GEAR_ADC_PIN, ADC_ATTENUATION);  // Full 0-3.3V range
   pinMode(GEAR_ADC_PIN, INPUT);
 
   int output_pins[] = {LEFT_BLINKER_EN, RIGHT_BLINKER_EN, HAZARD_EN,
