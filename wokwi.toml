@@ -1,3 +1,16 @@
 [wokwi]
 version = 1
 firmware = 'main.hex'
+
+# Motorcycle ECU Wokwi Simulation
+# diagram.json contains:
+# - Main ECU circuit (ESP32-S3 with sensors)
+# - 7-position gear sensor resistor ladder (ADC voltage divider)
+#
+# To use:
+# 1. Open https://wokwi.com
+# 2. Click "Project" → "Load from File" → Select diagram.json
+# 3. Run simulation and toggle gear selector switches
+# 4. Watch voltmeter show voltage change (0.13V → 2.01V)
+#
+# See GEAR_SENSOR_BOM.md for component list and testing guide

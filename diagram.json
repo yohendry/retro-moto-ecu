@@ -1,7 +1,204 @@
 {
   "version": 1,
-  "author": "Anonymous maker",
-  "editor": "wokwi",
-  "parts": [ { "id": "esp", "type": "board-esp32-devkit-c-v4" } ],
-  "connections": [ [ "esp:TX", "$serialMonitor:RX", "" ], [ "esp:RX", "$serialMonitor:TX", "" ] ]
+  "author": "RetroMoto",
+  "title": "Gear Position Sensor - 7-Position Resistor Ladder",
+  "description": "ADC voltage divider with 7-position gear selector. Toggle switches to simulate gear positions and observe voltage changes on the voltmeter.",
+  "parts": [
+    {
+      "type": "wokwi-esp32-s3-devkit",
+      "id": "esp32",
+      "top": 0,
+      "left": 200,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-power-supply",
+      "id": "pwr",
+      "top": 200,
+      "left": -120,
+      "attrs": {
+        "voltage": "3.3"
+      }
+    },
+    {
+      "type": "wokwi-capacitor",
+      "id": "c_filter",
+      "top": 200,
+      "left": -20,
+      "attrs": {
+        "capacitance": "100n"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_pullup",
+      "top": 300,
+      "left": 30,
+      "attrs": {
+        "resistance": "10k"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_neutral",
+      "top": 400,
+      "left": -50,
+      "attrs": {
+        "resistance": "470"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_gear1",
+      "top": 400,
+      "left": 20,
+      "attrs": {
+        "resistance": "820"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_gear2",
+      "top": 400,
+      "left": 90,
+      "attrs": {
+        "resistance": "1.5k"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_gear3",
+      "top": 400,
+      "left": 160,
+      "attrs": {
+        "resistance": "2.7k"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_gear4",
+      "top": 400,
+      "left": 230,
+      "attrs": {
+        "resistance": "3.9k"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_gear5",
+      "top": 400,
+      "left": 300,
+      "attrs": {
+        "resistance": "5.6k"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_gear6",
+      "top": 400,
+      "left": 370,
+      "attrs": {
+        "resistance": "8.2k"
+      }
+    },
+    {
+      "type": "wokwi-voltmeter",
+      "id": "voltmeter",
+      "top": 250,
+      "left": 150,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-switch",
+      "id": "sw_neutral",
+      "top": 500,
+      "left": -50,
+      "attrs": {
+        "label": "N"
+      }
+    },
+    {
+      "type": "wokwi-switch",
+      "id": "sw_gear1",
+      "top": 500,
+      "left": 20,
+      "attrs": {
+        "label": "1"
+      }
+    },
+    {
+      "type": "wokwi-switch",
+      "id": "sw_gear2",
+      "top": 500,
+      "left": 90,
+      "attrs": {
+        "label": "2"
+      }
+    },
+    {
+      "type": "wokwi-switch",
+      "id": "sw_gear3",
+      "top": 500,
+      "left": 160,
+      "attrs": {
+        "label": "3"
+      }
+    },
+    {
+      "type": "wokwi-switch",
+      "id": "sw_gear4",
+      "top": 500,
+      "left": 230,
+      "attrs": {
+        "label": "4"
+      }
+    },
+    {
+      "type": "wokwi-switch",
+      "id": "sw_gear5",
+      "top": 500,
+      "left": 300,
+      "attrs": {
+        "label": "5"
+      }
+    },
+    {
+      "type": "wokwi-switch",
+      "id": "sw_gear6",
+      "top": 500,
+      "left": 370,
+      "attrs": {
+        "label": "6"
+      }
+    }
+  ],
+  "connections": [
+    ["pwr.1", "c_filter.1", "red"],
+    ["c_filter.2", "GND", "black"],
+    ["pwr.1", "r_pullup.1", "red"],
+    ["r_pullup.2", "voltmeter.1", "yellow"],
+    ["r_pullup.2", "r_neutral.1", "yellow"],
+    ["r_pullup.2", "r_gear1.1", "yellow"],
+    ["r_pullup.2", "r_gear2.1", "yellow"],
+    ["r_pullup.2", "r_gear3.1", "yellow"],
+    ["r_pullup.2", "r_gear4.1", "yellow"],
+    ["r_pullup.2", "r_gear5.1", "yellow"],
+    ["r_pullup.2", "r_gear6.1", "yellow"],
+    ["r_neutral.2", "sw_neutral.1", "black"],
+    ["r_gear1.2", "sw_gear1.1", "black"],
+    ["r_gear2.2", "sw_gear2.1", "black"],
+    ["r_gear3.2", "sw_gear3.1", "black"],
+    ["r_gear4.2", "sw_gear4.1", "black"],
+    ["r_gear5.2", "sw_gear5.1", "black"],
+    ["r_gear6.2", "sw_gear6.1", "black"],
+    ["sw_neutral.2", "GND", "black"],
+    ["sw_gear1.2", "GND", "black"],
+    ["sw_gear2.2", "GND", "black"],
+    ["sw_gear3.2", "GND", "black"],
+    ["sw_gear4.2", "GND", "black"],
+    ["sw_gear5.2", "GND", "black"],
+    ["sw_gear6.2", "GND", "black"],
+    ["voltmeter.2", "GND", "black"],
+    ["r_pullup.2", "esp32.1", "yellow"]
+  ]
 }
