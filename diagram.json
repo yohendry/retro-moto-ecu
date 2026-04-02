@@ -1,21 +1,20 @@
 {
   "version": 1,
   "author": "RetroMoto",
-  "title": "Gear Position Sensor - 7-Position Resistor Ladder",
-  "description": "ADC voltage divider with 7-position gear selector. Toggle switches one at a time to observe voltage changes on voltmeter.",
+  "title": "Gear Sensor Resistor Ladder",
+  "description": "7-position gear selector with resistor ladder ADC voltage divider",
   "parts": [
     {
       "type": "board-esp32-devkit-c-v4",
-      "id": "esp32",
+      "id": "esp",
       "top": 0,
-      "left": 300,
-      "attrs": {}
+      "left": 380
     },
     {
       "type": "wokwi-resistor",
-      "id": "r_pullup",
-      "top": 100,
-      "left": 50,
+      "id": "r1",
+      "top": 50,
+      "left": 0,
       "attrs": {
         "resistance": "10000"
       }
@@ -23,17 +22,17 @@
     {
       "type": "wokwi-capacitor",
       "id": "c1",
-      "top": 100,
-      "left": -50,
+      "top": 50,
+      "left": 80,
       "attrs": {
         "capacitance": "100n"
       }
     },
     {
       "type": "wokwi-resistor",
-      "id": "r_neutral",
-      "top": 200,
-      "left": -100,
+      "id": "r_neu",
+      "top": 150,
+      "left": 0,
       "attrs": {
         "resistance": "470"
       }
@@ -41,8 +40,8 @@
     {
       "type": "wokwi-resistor",
       "id": "r_g1",
-      "top": 200,
-      "left": -30,
+      "top": 150,
+      "left": 50,
       "attrs": {
         "resistance": "820"
       }
@@ -50,8 +49,8 @@
     {
       "type": "wokwi-resistor",
       "id": "r_g2",
-      "top": 200,
-      "left": 40,
+      "top": 150,
+      "left": 100,
       "attrs": {
         "resistance": "1500"
       }
@@ -59,8 +58,8 @@
     {
       "type": "wokwi-resistor",
       "id": "r_g3",
-      "top": 200,
-      "left": 110,
+      "top": 150,
+      "left": 150,
       "attrs": {
         "resistance": "2700"
       }
@@ -68,8 +67,8 @@
     {
       "type": "wokwi-resistor",
       "id": "r_g4",
-      "top": 200,
-      "left": 180,
+      "top": 150,
+      "left": 200,
       "attrs": {
         "resistance": "3900"
       }
@@ -77,7 +76,7 @@
     {
       "type": "wokwi-resistor",
       "id": "r_g5",
-      "top": 200,
+      "top": 150,
       "left": 250,
       "attrs": {
         "resistance": "5600"
@@ -86,110 +85,109 @@
     {
       "type": "wokwi-resistor",
       "id": "r_g6",
-      "top": 200,
-      "left": 320,
+      "top": 150,
+      "left": 300,
       "attrs": {
         "resistance": "8200"
       }
     },
     {
       "type": "wokwi-voltmeter",
-      "id": "meter1",
-      "top": 100,
+      "id": "vm1",
+      "top": 50,
+      "left": 150
+    },
+    {
+      "type": "wokwi-switch",
+      "id": "sw1",
+      "top": 250,
+      "left": 0,
+      "attrs": {
+        "label": "N (470)"
+      }
+    },
+    {
+      "type": "wokwi-switch",
+      "id": "sw2",
+      "top": 250,
+      "left": 50,
+      "attrs": {
+        "label": "G1 (820)"
+      }
+    },
+    {
+      "type": "wokwi-switch",
+      "id": "sw3",
+      "top": 250,
+      "left": 100,
+      "attrs": {
+        "label": "G2 (1.5k)"
+      }
+    },
+    {
+      "type": "wokwi-switch",
+      "id": "sw4",
+      "top": 250,
       "left": 150,
-      "attrs": {}
-    },
-    {
-      "type": "wokwi-switch",
-      "id": "sw_n",
-      "top": 320,
-      "left": -100,
       "attrs": {
-        "label": "N"
+        "label": "G3 (2.7k)"
       }
     },
     {
       "type": "wokwi-switch",
-      "id": "sw_1",
-      "top": 320,
-      "left": -30,
+      "id": "sw5",
+      "top": 250,
+      "left": 200,
       "attrs": {
-        "label": "1"
+        "label": "G4 (3.9k)"
       }
     },
     {
       "type": "wokwi-switch",
-      "id": "sw_2",
-      "top": 320,
-      "left": 40,
-      "attrs": {
-        "label": "2"
-      }
-    },
-    {
-      "type": "wokwi-switch",
-      "id": "sw_3",
-      "top": 320,
-      "left": 110,
-      "attrs": {
-        "label": "3"
-      }
-    },
-    {
-      "type": "wokwi-switch",
-      "id": "sw_4",
-      "top": 320,
-      "left": 180,
-      "attrs": {
-        "label": "4"
-      }
-    },
-    {
-      "type": "wokwi-switch",
-      "id": "sw_5",
-      "top": 320,
+      "id": "sw6",
+      "top": 250,
       "left": 250,
       "attrs": {
-        "label": "5"
+        "label": "G5 (5.6k)"
       }
     },
     {
       "type": "wokwi-switch",
-      "id": "sw_6",
-      "top": 320,
-      "left": 320,
+      "id": "sw7",
+      "top": 250,
+      "left": 300,
       "attrs": {
-        "label": "6"
+        "label": "G6 (8.2k)"
       }
     }
   ],
   "connections": [
-    ["esp32.3V3", "r_pullup.1", "red"],
-    ["esp32.3V3", "c1.1", "red"],
-    ["c1.2", "esp32.GND", "black"],
-    ["r_pullup.2", "meter1.1", "yellow"],
-    ["r_pullup.2", "r_neutral.1", "yellow"],
-    ["r_pullup.2", "r_g1.1", "yellow"],
-    ["r_pullup.2", "r_g2.1", "yellow"],
-    ["r_pullup.2", "r_g3.1", "yellow"],
-    ["r_pullup.2", "r_g4.1", "yellow"],
-    ["r_pullup.2", "r_g5.1", "yellow"],
-    ["r_pullup.2", "r_g6.1", "yellow"],
-    ["r_neutral.2", "sw_n.1", "black"],
-    ["r_g1.2", "sw_1.1", "black"],
-    ["r_g2.2", "sw_2.1", "black"],
-    ["r_g3.2", "sw_3.1", "black"],
-    ["r_g4.2", "sw_4.1", "black"],
-    ["r_g5.2", "sw_5.1", "black"],
-    ["r_g6.2", "sw_6.1", "black"],
-    ["sw_n.2", "esp32.GND", "black"],
-    ["sw_1.2", "esp32.GND", "black"],
-    ["sw_2.2", "esp32.GND", "black"],
-    ["sw_3.2", "esp32.GND", "black"],
-    ["sw_4.2", "esp32.GND", "black"],
-    ["sw_5.2", "esp32.GND", "black"],
-    ["sw_6.2", "esp32.GND", "black"],
-    ["meter1.2", "esp32.GND", "black"],
-    ["r_pullup.2", "esp32.36", "yellow"]
+    ["esp.3V3", "r1.1", "red"],
+    ["esp.3V3", "c1.1", "red"],
+    ["c1.2", "esp.GND", "black"],
+    ["r1.2", "r_neu.1", "yellow"],
+    ["r1.2", "r_g1.1", "yellow"],
+    ["r1.2", "r_g2.1", "yellow"],
+    ["r1.2", "r_g3.1", "yellow"],
+    ["r1.2", "r_g4.1", "yellow"],
+    ["r1.2", "r_g5.1", "yellow"],
+    ["r1.2", "r_g6.1", "yellow"],
+    ["r1.2", "vm1.1", "yellow"],
+    ["r1.2", "esp.36", "yellow"],
+    ["r_neu.2", "sw1.1", "black"],
+    ["r_g1.2", "sw2.1", "black"],
+    ["r_g2.2", "sw3.1", "black"],
+    ["r_g3.2", "sw4.1", "black"],
+    ["r_g4.2", "sw5.1", "black"],
+    ["r_g5.2", "sw6.1", "black"],
+    ["r_g6.2", "sw7.1", "black"],
+    ["sw1.2", "esp.GND", "black"],
+    ["sw2.2", "esp.GND", "black"],
+    ["sw3.2", "esp.GND", "black"],
+    ["sw4.2", "esp.GND", "black"],
+    ["sw5.2", "esp.GND", "black"],
+    ["sw6.2", "esp.GND", "black"],
+    ["sw7.2", "esp.GND", "black"],
+    ["vm1.2", "esp.GND", "black"]
   ]
 }
