@@ -1,0 +1,483 @@
+/* ===== CSS Variables ===== */
+:root {
+    --primary: #FF6B35;
+    --primary-dark: #E55A23;
+    --secondary: #004E89;
+    --success: #06D6A0;
+    --danger: #EF476F;
+    --warning: #FFD60A;
+    --dark: #1A1A2E;
+    --light: #F5F5F5;
+    --border: #E0E0E0;
+    --text-dark: #333;
+    --text-light: #666;
+    --shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+/* ===== Global Styles ===== */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html, body {
+    width: 100%;
+    height: 100%;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: var(--text-dark);
+    min-height: 100vh;
+}
+
+/* ===== Layout ===== */
+.container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+header {
+    background: white;
+    padding: 20px;
+    border-radius: 12px;
+    margin-bottom: 20px;
+    box-shadow: var(--shadow);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+header h1 {
+    color: var(--primary);
+    font-size: 28px;
+}
+
+.connection-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 15px;
+    background: #f0f0f0;
+    border-radius: 20px;
+    font-weight: 600;
+    font-size: 14px;
+}
+
+.status-indicator {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+    animation: pulse 2s infinite;
+}
+
+.status-connected {
+    background: var(--success);
+}
+
+.status-disconnected {
+    background: var(--danger);
+    animation: none;
+}
+
+@keyframes pulse {
+    0%, 100% {
+        opacity: 1;
+    }
+    50% {
+        opacity: 0.5;
+    }
+}
+
+main {
+    flex: 1;
+}
+
+footer {
+    text-align: center;
+    color: white;
+    margin-top: 40px;
+    padding: 20px;
+    font-size: 12px;
+}
+
+/* ===== Sections ===== */
+.section {
+    background: white;
+    border-radius: 12px;
+    padding: 25px;
+    margin-bottom: 20px;
+    box-shadow: var(--shadow);
+}
+
+.section h2 {
+    color: var(--secondary);
+    margin-bottom: 20px;
+    font-size: 20px;
+    border-bottom: 2px solid var(--primary);
+    padding-bottom: 10px;
+}
+
+/* ===== Metrics Grid ===== */
+.metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 15px;
+}
+
+.metric {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 20px;
+    border-radius: 10px;
+    text-align: center;
+    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+}
+
+.metric label {
+    font-size: 12px;
+    text-transform: uppercase;
+    opacity: 0.9;
+    display: block;
+    margin-bottom: 8px;
+}
+
+.metric .value {
+    font-size: 32px;
+    font-weight: bold;
+    margin-bottom: 5px;
+}
+
+.metric .unit {
+    font-size: 11px;
+    opacity: 0.8;
+}
+
+/* ===== Fault Section ===== */
+.fault-section {
+    border-left: 4px solid var(--danger);
+}
+
+.fault-status {
+    display: flex;
+    gap: 15px;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.fault-box {
+    flex: 1;
+    display: flex;
+    gap: 15px;
+    align-items: center;
+    padding: 20px;
+    background: #f0f9ff;
+    border-radius: 10px;
+    border: 2px solid var(--success);
+}
+
+.fault-box.active {
+    background: #fff5f7;
+    border-color: var(--danger);
+}
+
+.fault-icon {
+    font-size: 32px;
+    font-weight: bold;
+    width: 50px;
+    height: 50px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--success);
+    color: white;
+    border-radius: 50%;
+}
+
+.fault-box.active .fault-icon {
+    background: var(--danger);
+    content: '⚠';
+}
+
+.fault-text {
+    flex: 1;
+}
+
+.fault-title {
+    font-weight: 600;
+    font-size: 16px;
+    margin-bottom: 5px;
+    color: var(--secondary);
+}
+
+.fault-codes {
+    font-size: 12px;
+    color: var(--text-light);
+}
+
+.counters {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 15px;
+}
+
+.counter {
+    padding: 15px;
+    background: #f5f5f5;
+    border-radius: 8px;
+    text-align: center;
+}
+
+.counter label {
+    display: block;
+    font-size: 12px;
+    color: var(--text-light);
+    margin-bottom: 8px;
+}
+
+.counter span {
+    display: block;
+    font-size: 28px;
+    font-weight: bold;
+    color: var(--primary);
+}
+
+/* ===== Forms ===== */
+.config-form {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+fieldset {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px;
+    background: #f9f9f9;
+}
+
+legend {
+    padding: 0 10px;
+    font-weight: 600;
+    color: var(--secondary);
+    font-size: 14px;
+}
+
+.form-group {
+    margin-bottom: 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.form-group label {
+    font-weight: 500;
+    font-size: 13px;
+    color: var(--text-dark);
+}
+
+.form-group input[type="range"],
+.form-group input[type="number"],
+.form-group select {
+    padding: 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 13px;
+    font-family: inherit;
+}
+
+.form-group input[type="range"] {
+    cursor: pointer;
+    flex: 1;
+}
+
+.form-group select {
+    cursor: pointer;
+    background: white;
+    padding: 12px;
+}
+
+.value-display {
+    font-weight: 600;
+    color: var(--primary);
+    font-size: 14px;
+}
+
+/* ===== Buttons ===== */
+.btn-save,
+.btn-small,
+.btn-danger {
+    padding: 10px 16px;
+    border: none;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    text-transform: uppercase;
+}
+
+.btn-save,
+.btn-small {
+    background: var(--primary);
+    color: white;
+}
+
+.btn-save:hover,
+.btn-small:hover {
+    background: var(--primary-dark);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(255, 107, 53, 0.3);
+}
+
+.btn-danger {
+    background: var(--danger);
+    color: white;
+    padding: 12px 20px;
+    font-size: 14px;
+}
+
+.btn-danger:hover {
+    background: #df3d61;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(239, 71, 111, 0.3);
+}
+
+.btn-small {
+    padding: 8px 12px;
+    font-size: 11px;
+}
+
+/* ===== Odometer Section ===== */
+.odometer-section {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 15px;
+}
+
+.odometer,
+.trip {
+    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    color: white;
+    padding: 20px;
+    border-radius: 10px;
+    text-align: center;
+    box-shadow: 0 4px 12px rgba(245, 87, 108, 0.3);
+}
+
+.odometer label,
+.trip label {
+    display: block;
+    font-size: 11px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    opacity: 0.9;
+}
+
+.odometer .value,
+.trip .value {
+    font-size: 32px;
+    font-weight: bold;
+    margin-bottom: 5px;
+}
+
+.odometer .unit,
+.trip .unit {
+    font-size: 11px;
+    opacity: 0.8;
+    margin-bottom: 10px;
+}
+
+/* ===== System Info ===== */
+.system-info {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.info-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 12px;
+    background: #f9f9f9;
+    border-radius: 6px;
+    border-left: 3px solid var(--primary);
+}
+
+.info-row span:first-child {
+    font-weight: 500;
+    color: var(--text-dark);
+}
+
+.info-row span:last-child {
+    font-family: 'Courier New', monospace;
+    color: var(--primary);
+    font-weight: 600;
+}
+
+/* ===== Responsive ===== */
+@media (max-width: 768px) {
+    header {
+        flex-direction: column;
+        gap: 15px;
+        text-align: center;
+    }
+
+    header h1 {
+        font-size: 22px;
+    }
+
+    .metrics-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .fault-status {
+        flex-direction: column;
+    }
+
+    .counters {
+        grid-template-columns: 1fr;
+    }
+
+    fieldset {
+        padding: 15px;
+    }
+
+    .odometer-section {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 480px) {
+    .container {
+        padding: 10px;
+    }
+
+    header {
+        padding: 15px;
+    }
+
+    header h1 {
+        font-size: 18px;
+    }
+
+    .section {
+        padding: 15px;
+    }
+
+    .metrics-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .metric {
+        padding: 15px;
+    }
+
+    .metric .value {
+        font-size: 24px;
+    }
+}

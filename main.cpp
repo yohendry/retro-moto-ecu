@@ -6,7 +6,10 @@
 #include <BMI160Gen.h>
 #include <Preferences.h>
 #include <WiFi.h>
+#include <WebServer.h>
 #include <Wire.h>
+#include <SPIFFS.h>
+#include <ArduinoJson.h>
 
 // ================= MODULAR ARCHITECTURE =================
 #include "src/interfaces/IIMU.h"
@@ -22,12 +25,16 @@
 // ================= SETTINGS =================
 Preferences prefs;
 
-// WiFi settings for ELM327
+// WiFi settings for ELM327 & Web Server
 const char *AP_SSID = "ScramblerJhonjansonBCM";
 const char *AP_PASS = "13374200";
 const int ELM_PORT = 35000;
+const int WEB_PORT = 80;
 WiFiServer elmServer(ELM_PORT);
 WiFiClient elmClient;
+WebServer webServer(WEB_PORT);
+unsigned long web_last_update = 0;
+const unsigned long WEB_UPDATE_INTERVAL = 200;  // Send updates every 200ms
 
 // Blinker modes
 enum blinker_mode { DIRECT_MODE, TIME_MODE, DISTANCE_MODE, SMART_MODE };
@@ -173,6 +180,11 @@ void update_starter_logic();
 void update_shift_light();
 void send_outputs();
 void handle_elm327();
+void handle_web_server();
+void web_handle_root();
+void web_handle_api_command();
+void web_handle_api_config();
+void web_send_sensor_update();
 void save_settings_to_nvs();
 
 // ================== SETUP ==================
@@ -182,6 +194,42 @@ void setup() {
   // Start WiFi Access Point
   WiFi.softAP(AP_SSID, AP_PASS);
   elmServer.begin();
+
+  // Initialize SPIFFS for web server (static files)
+  if (!SPIFFS.begin(true)) {
+    Serial.println("Failed to mount SPIFFS");
+  }
+
+  // Setup web server routes
+  webServer.on("/", HTTP_GET, web_handle_root);
+  webServer.on("/api/command", HTTP_POST, web_handle_api_command);
+  webServer.on("/api/config", HTTP_GET, web_handle_api_config);
+  webServer.on("/api/sensors", HTTP_GET, []() {
+    // Return current sensor readings as JSON
+    StaticJsonDocument<512> doc;
+    doc["speed"] = speed;
+    doc["rpm"] = rpm;
+    doc["roll"] = (IMU_INSTALLED && fault_service != nullptr) ? fault_service->imu->getRollAngle() : 0.0;
+    doc["accel"] = (IMU_INSTALLED && fault_service != nullptr) ? (fault_service->imu->getAccelX() / 9.81) : 0.0;
+    doc["faultStatus"] = (fault_service != nullptr) ? fault_service->getFaultStatus() : 0;
+    doc["fallCount"] = prefs.getULong("FALL_COUNT", 0);
+    doc["crashCount"] = prefs.getULong("CRASH_COUNT", 0);
+    doc["odometer"] = odometer_total;
+    doc["tripA"] = trip_a;
+    doc["tripB"] = trip_b;
+    doc["firmwareVersion"] = "v1.0";
+    doc["wifiSignal"] = WiFi.softAPgetStationNum();
+    doc["uptime"] = millis() / 1000;
+
+    String response;
+    serializeJson(doc, response);
+    webServer.send(200, "application/json", response);
+  });
+  webServer.onNotFound([]() {
+    webServer.send(404, "text/plain", "Not Found");
+  });
+  webServer.begin();
+  Serial.printf("Web server started on port %d\n", WEB_PORT);
 
   prefs.begin("ECU", false);
 
@@ -320,6 +368,15 @@ void loop() {
   update_shift_light();
   send_outputs();
   handle_elm327();
+  handle_web_server();
+
+  // Send sensor updates to web clients periodically
+  unsigned long now = millis();
+  if (now - web_last_update >= WEB_UPDATE_INTERVAL) {
+    web_send_sensor_update();
+    web_last_update = now;
+  }
+
   delay(20);
 }
 
@@ -825,6 +882,160 @@ void handle_elm327() {
       elmClient.print("?\r>");
     }
   }
+}
+
+// ================= WEB SERVER HANDLERS =================
+void handle_web_server() {
+  webServer.handleClient();
+}
+
+void web_handle_root() {
+  // Serve index.html
+  File file = SPIFFS.open("/index.html", "r");
+  if (!file) {
+    webServer.send(404, "text/html", "<h1>404: index.html not found</h1><p>Upload files to SPIFFS</p>");
+    return;
+  }
+  webServer.streamFile(file, "text/html");
+  file.close();
+}
+
+void web_handle_api_command() {
+  // Parse JSON POST request: {"key": "COMMAND_NAME", "value": 123}
+  if (!webServer.hasArg("plain")) {
+    webServer.send(400, "application/json", "{\"success\": false, \"error\": \"No body\"}");
+    return;
+  }
+
+  String body = webServer.arg("plain");
+  StaticJsonDocument<256> doc;
+  DeserializationError error = deserializeJson(doc, body);
+
+  if (error) {
+    webServer.send(400, "application/json", "{\"success\": false, \"error\": \"Invalid JSON\"}");
+    return;
+  }
+
+  String key = doc["key"];
+  float value = doc["value"];
+
+  // Handle commands (same as BLE)
+  bool success = false;
+
+  if (key == "WHEEL_CIRCUMFERENCE") {
+    WHEEL_CIRCUMFERENCE = value;
+    prefs.putFloat("WHEEL_CIRC", WHEEL_CIRCUMFERENCE);
+    success = true;
+  } else if (key == "TIME_LIMIT") {
+    TIME_LIMIT = (unsigned long)value;
+    prefs.putULong("TIME_LIMIT", TIME_LIMIT);
+    success = true;
+  } else if (key == "DISTANCE_LIMIT") {
+    DISTANCE_LIMIT = value;
+    prefs.putFloat("DIST_LIMIT", DISTANCE_LIMIT);
+    success = true;
+  } else if (key == "YAW_THRESHOLD") {
+    YAW_THRESHOLD = value;
+    success = true;
+  } else if (key == "BLINKER_MODE") {
+    int mode = (int)value;
+    if (mode >= 0 && mode <= 3) {
+      CURRENT_MODE = (blinker_mode)mode;
+      success = true;
+    }
+  } else if (key == "TRIP_RESET_A") {
+    trip_a = 0;
+    prefs.putFloat("TRIP_A", trip_a);
+    success = true;
+  } else if (key == "TRIP_RESET_B") {
+    trip_b = 0;
+    prefs.putFloat("TRIP_B", trip_b);
+    success = true;
+  } else if (key == "CLEAR_FAULT") {
+    if (fault_service != nullptr) {
+      fault_service->clearFault((uint8_t)value);
+      success = true;
+    }
+  } else if (key == "FALL_THRESHOLD") {
+    if (fault_service != nullptr) {
+      fault_service->setFallThreshold(value);
+      success = true;
+    }
+  } else if (key == "CRASH_THRESHOLD") {
+    if (fault_service != nullptr) {
+      fault_service->setCrashThreshold(value);
+      success = true;
+    }
+  } else if (key == "HEADLIGHT_DELAY") {
+    if (value >= 0 && value <= 30) {
+      headlight_startup_delay = (unsigned long)(value * 1000);
+      prefs.putULong("HEADLIGHT_DELAY", headlight_startup_delay);
+      if (light_service != nullptr) {
+        light_service->setHeadlightStartupDelay(headlight_startup_delay);
+      }
+      success = true;
+    }
+  } else if (key == "NUM_CYLINDERS") {
+    NUM_CYLINDERS = (int)value;
+    prefs.putInt("NUM_CYLINDERS", NUM_CYLINDERS);
+    success = true;
+  } else if (key == "GPS_ENABLED") {
+    if (gps_service != nullptr) {
+      gps_enabled = (value > 0);
+      gps_service->setEnabled(gps_enabled);
+      prefs.putBool("GPS_ENABLED", gps_enabled);
+      success = true;
+    }
+  }
+
+  if (success) {
+    webServer.send(200, "application/json", "{\"success\": true}");
+  } else {
+    webServer.send(400, "application/json", "{\"success\": false, \"error\": \"Unknown command\"}");
+  }
+}
+
+void web_handle_api_config() {
+  // Return current configuration as JSON
+  StaticJsonDocument<512> doc;
+
+  doc["fall_threshold"] = (fault_service != nullptr) ? fault_service->getFallThreshold() : 70.0;
+  doc["crash_threshold"] = (fault_service != nullptr) ? fault_service->getCrashThreshold() : 0.8;
+  doc["headlight_delay"] = headlight_startup_delay / 1000.0;
+  doc["blinker_mode"] = CURRENT_MODE;
+  doc["time_limit"] = TIME_LIMIT;
+  doc["distance_limit"] = DISTANCE_LIMIT;
+  doc["yaw_threshold"] = YAW_THRESHOLD;
+  doc["wheel_circumference"] = WHEEL_CIRCUMFERENCE;
+  doc["num_cylinders"] = NUM_CYLINDERS;
+
+  String response;
+  serializeJson(doc, response);
+  webServer.send(200, "application/json", response);
+}
+
+void web_send_sensor_update() {
+  // Build sensor data JSON and broadcast to connected clients
+  // For now, we'll store this for periodic polling
+  // In a full implementation with WebSocket, this would push to all clients
+
+  StaticJsonDocument<512> doc;
+  doc["speed"] = speed;
+  doc["rpm"] = rpm;
+  doc["roll"] = (IMU_INSTALLED && fault_service != nullptr) ? fault_service->imu->getRollAngle() : 0.0;
+  doc["accel"] = (IMU_INSTALLED && fault_service != nullptr) ? (fault_service->imu->getAccelX() / 9.81) : 0.0;
+  doc["faultStatus"] = (fault_service != nullptr) ? fault_service->getFaultStatus() : 0;
+  doc["fallCount"] = prefs.getULong("FALL_COUNT", 0);
+  doc["crashCount"] = prefs.getULong("CRASH_COUNT", 0);
+  doc["odometer"] = odometer_total;
+  doc["tripA"] = trip_a;
+  doc["tripB"] = trip_b;
+  doc["firmwareVersion"] = "v1.0";
+  doc["wifiSignal"] = WiFi.softAPgetStationNum();  // Number of connected clients
+  doc["uptime"] = millis() / 1000;
+
+  // Store JSON for polling clients (we can enhance this with WebSocket later)
+  // For now, clients will poll /api/sensors
 }
 
 // ================= BLE CALLBACKS =================
