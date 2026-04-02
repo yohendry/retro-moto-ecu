@@ -75,28 +75,26 @@ public:
   void update() {
     unsigned long now = millis();
 
-    // ========== BLINKER TIMING ==========
-    if (left_active || right_active || hazard_active) {
-      // 1 Hz blinker: 500ms on, 500ms off
-      if (now - blinker_timer >= 500) {
-        blinker_state = !blinker_state;
-        blinker_timer = now;
-      }
+    // ========== BLINKER CONTROL ==========
+    // Send SOLID signal to external flasher relay
+    // External hardware handles the actual blinking
+    // Blinker modes control HOW LONG the signal stays active
 
-      // Apply blinker state
-      if (left_active) {
-        blinker_state ? left_blinker->on() : left_blinker->off();
-      }
-      if (right_active) {
-        blinker_state ? right_blinker->on() : right_blinker->off();
-      }
-      if (hazard_active) {
-        blinker_state ? hazard_light->on() : hazard_light->off();
-      }
+    if (left_active) {
+      left_blinker->on();   // Solid signal to external flasher
     } else {
-      // All blinkers off when not active
       left_blinker->off();
+    }
+
+    if (right_active) {
+      right_blinker->on();  // Solid signal to external flasher
+    } else {
       right_blinker->off();
+    }
+
+    if (hazard_active) {
+      hazard_light->on();   // Solid signal to external flasher
+    } else {
       hazard_light->off();
     }
 

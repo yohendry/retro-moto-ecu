@@ -163,65 +163,89 @@ indicator->off();  // Light turns OFF
 - **2 wires total** → Likely ground switch (12V + GND)
 - **1 wire + common GND** → Likely 12V switch
 
+## Blinker Signal Output
+
+**Key Point**: ECU sends **SOLID signal** to external flasher relay.
+External hardware handles the blinking pattern.
+
+```
+Motorcycle Blinker Switch
+    ↓
+ECU (BLINKER_MODE logic)
+    ↓
+GPIO Output: SOLID 12V signal (on = constant 12V, off = 0V)
+    ↓
+External Flasher Relay
+    ↓
+Output: Blinking pattern (1 Hz: 500ms on, 500ms off)
+    ↓
+Dashboard indicator light
+```
+
+The ECU modes control **how long** the solid signal stays active.
+
 ## Blinker Modes
 
 ### DIRECT_MODE (Mode 0)
 
-Simplest: left switch → left light, right switch → right light
+Pass-through: Switch active = Signal ON
 
 ```cpp
 BLINKER_MODE=0
 ```
 
 **Behavior**:
-- Both blinkers can be on simultaneously
-- No auto-cancel
-- No distance/time limits
+- Press left switch → left signal ON (solid 12V to flasher relay)
+- Release left switch → left signal OFF
+- Both can be on simultaneously
+- No auto-cancel (stays on while switch held)
 
 ### TIME_MODE (Mode 1)
 
-Auto-cancel after configurable time
+Auto-cancel solid signal after configurable time
 
 ```cpp
 BLINKER_MODE=1
-TIME_LIMIT=5000     # Cancel after 5 seconds
+TIME_LIMIT=5000     # Signal stays ON for 5 seconds
 ```
 
 **Behavior**:
-- Press blinker switch
-- Light blinks for TIME_LIMIT
-- Auto-cancels even if switch is still held
+- Press blinker switch → signal ON
+- Signal auto-turns OFF after TIME_LIMIT (5 seconds)
+- Works even if you keep holding the switch
+- Useful for urban riding
 
 ### DISTANCE_MODE (Mode 2)
 
-Auto-cancel after traveling certain distance
+Auto-cancel solid signal after traveling distance
 
 ```cpp
 BLINKER_MODE=2
-DISTANCE_LIMIT=50.0  # Cancel after 50 meters
+DISTANCE_LIMIT=50.0  # Signal stays ON for 50 meters
 ```
 
 **Behavior**:
-- Press blinker switch
-- Light blinks while riding
-- Auto-cancels after DISTANCE_LIMIT meters
+- Press blinker switch → signal ON while riding
+- Signal auto-turns OFF after riding DISTANCE_LIMIT meters
 - Useful for highway lane changes
 
 ### SMART_MODE (Mode 3)
 
-Uses IMU yaw rate + distance (default)
+Uses IMU yaw (turning) + distance (default)
 
 ```cpp
 BLINKER_MODE=3
-YAW_THRESHOLD=8.0    # Degrees per second
+YAW_THRESHOLD=8.0    # Degrees per second (turning rate)
 DISTANCE_LIMIT=50.0  # Meters
 ```
 
 **Behavior**:
-- Detects if you're actually turning (yaw rate > threshold)
-- Cancels when:
-  - You've traveled DISTANCE_LIMIT meters, OR
-  - You've stopped turning (yaw < threshold for 2 seconds)
+- Signal stays ON while:
+  - You're turning (yaw rate > threshold), AND
+  - You haven't traveled DISTANCE_LIMIT meters
+- Signal auto-turns OFF when:
+  - You stop turning, OR
+  - You've traveled DISTANCE_LIMIT meters
 - Most intelligent for sport riding
 
 ## Headlight Control
