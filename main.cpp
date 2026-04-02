@@ -48,6 +48,12 @@ bool STAND_SENSOR_INSTALLED = false;
 bool HAZARD_SWITCH_INSTALLED = false;
 bool IMU_INSTALLED = false;
 
+// ================= HEADLIGHT CONTROL =================
+bool low_beam = false;            // Low beam state (always on after 10sec delay)
+bool engine_running = false;      // Tracks if engine is running
+unsigned long engine_start_time = 0;  // Timestamp when engine started
+const unsigned long HEADLIGHT_STARTUP_DELAY = 10000;  // 10 seconds in milliseconds
+
 // ================= PINS =================
 #define LEFT_SWITCH_PIN 19
 #define RIGHT_SWITCH_PIN 18
@@ -66,7 +72,8 @@ bool IMU_INSTALLED = false;
 #define LEFT_BLINKER_EN 25
 #define RIGHT_BLINKER_EN 26
 #define HAZARD_EN 27
-#define HIGH_BEAM_EN 43
+#define LOW_BEAM_EN 30        // Low beam (always on by default after 10sec delay)
+#define HIGH_BEAM_EN 43       // High beam (overrides low beam when switch active)
 #define BRAKE_LIGHT_EN 44
 #define DRL_EN 2
 #define STARTER_PIN 4
@@ -134,7 +141,8 @@ void update_odometer();
 void check_triple_press();
 void update_hazard();
 void update_blinker_logic();
-void update_high_beam();
+void detect_engine_running();
+void update_headlights();
 void update_starter_logic();
 void update_shift_light();
 void send_outputs();
@@ -162,11 +170,15 @@ void setup() {
   pinMode(GEAR_ADC_PIN, INPUT);
 
   int output_pins[] = {LEFT_BLINKER_EN, RIGHT_BLINKER_EN, HAZARD_EN,
-                       HIGH_BEAM_EN,    BRAKE_LIGHT_EN,   DRL_EN,
-                       STARTER_PIN,     LED_R_PIN,        LED_G_PIN,
-                       LED_B_PIN};
+                       LOW_BEAM_EN,     HIGH_BEAM_EN,     BRAKE_LIGHT_EN,
+                       DRL_EN,          STARTER_PIN,      LED_R_PIN,
+                       LED_G_PIN,       LED_B_PIN};
   for (int i = 0; i < sizeof(output_pins) / sizeof(int); i++)
     pinMode(output_pins[i], OUTPUT);
+
+  // Start with all lights off
+  digitalWrite(LOW_BEAM_EN, LOW);
+  digitalWrite(HIGH_BEAM_EN, LOW);
 
   attachInterrupt(digitalPinToInterrupt(WHEEL_SENSOR_PIN), wheel_pulse_isr,
                   RISING);
@@ -212,7 +224,8 @@ void loop() {
   check_triple_press();
   update_hazard();
   update_blinker_logic();
-  update_high_beam();
+  detect_engine_running();      // NEW: detect if engine is running
+  update_headlights();          // NEW: control low/high beams with 10sec delay
   update_starter_logic();
   update_shift_light();
   send_outputs();
@@ -421,7 +434,49 @@ void update_blinker_logic() {
   }
 }
 
-void update_high_beam() { digitalWrite(HIGH_BEAM_EN, high_beam ? HIGH : LOW); }
+void detect_engine_running() {
+  // Engine is considered running if RPM > 100
+  engine_running = (rpm > 100.0);
+
+  // Track when engine first starts
+  if (engine_running && engine_start_time == 0) {
+    engine_start_time = millis();
+    Serial.println("Engine started - headlights will activate in 10 seconds");
+  }
+
+  // Reset timer when engine stops
+  if (!engine_running) {
+    engine_start_time = 0;
+    low_beam = false;
+  }
+}
+
+void update_headlights() {
+  // Check if 10 seconds have passed since engine start
+  if (engine_running && engine_start_time > 0) {
+    unsigned long elapsed = millis() - engine_start_time;
+
+    if (elapsed >= HEADLIGHT_STARTUP_DELAY) {
+      // 10 seconds have passed: activate low beam (unless overridden by high beam)
+      low_beam = true;
+    }
+  }
+
+  // Control outputs based on beam state
+  if (high_beam) {
+    // High beam: turn OFF low beam, turn ON high beam
+    digitalWrite(LOW_BEAM_EN, LOW);
+    digitalWrite(HIGH_BEAM_EN, HIGH);
+  } else if (low_beam) {
+    // Low beam: turn ON low beam, turn OFF high beam
+    digitalWrite(LOW_BEAM_EN, HIGH);
+    digitalWrite(HIGH_BEAM_EN, LOW);
+  } else {
+    // No beams: turn OFF both
+    digitalWrite(LOW_BEAM_EN, LOW);
+    digitalWrite(HIGH_BEAM_EN, LOW);
+  }
+}
 
 void update_starter_logic() {
   if (digitalRead(STARTER_PIN) == LOW) {
