@@ -15,6 +15,9 @@
 #include "src/interfaces/IGPS.h"
 #include "src/drivers/GPSModule.h"
 #include "src/services/GPSTrackingService.h"
+#include "src/interfaces/ILight.h"
+#include "src/drivers/MOSFETLight.h"
+#include "src/services/LightControlService.h"
 
 // ================= SETTINGS =================
 Preferences prefs;
@@ -123,6 +126,21 @@ GPSModule* gps_module = nullptr;            // I2C GPS module driver
 GPSTrackingService* gps_service = nullptr;  // GPS tracking service
 bool gps_enabled = false;                   // Enable/disable GPS tracking via BLE
 
+// ================= LIGHT CONTROL SYSTEM (Dual-Layer) =================
+// Indicator layer: GPIO control signals (3.3V logic)
+// Power layer: MOSFET drivers for 12V loads
+MOSFETLight* light_left_blinker = nullptr;
+MOSFETLight* light_right_blinker = nullptr;
+MOSFETLight* light_hazard = nullptr;
+MOSFETLight* light_low_beam = nullptr;
+MOSFETLight* light_high_beam = nullptr;
+MOSFETLight* light_brake = nullptr;
+MOSFETLight* light_drl = nullptr;
+MOSFETLight* light_rgb_red = nullptr;
+MOSFETLight* light_rgb_green = nullptr;
+MOSFETLight* light_rgb_blue = nullptr;
+LightControlService* light_service = nullptr;  // Service orchestrates all lights
+
 // Odometer / Trips
 float odometer_total = 0.0;
 float trip_a = 0.0;
@@ -222,6 +240,36 @@ void setup() {
     Serial.println("GPS module not detected - GPS tracking disabled");
   }
 
+  // ========== INITIALIZE DUAL-LAYER LIGHTING SYSTEM ==========
+  // Indicator layer: GPIO signals (3.3V logic level)
+  // Power layer: MOSFET drivers (12V loads via gate control)
+  light_left_blinker = new MOSFETLight(LEFT_BLINKER_EN, true);   // PWM-capable
+  light_right_blinker = new MOSFETLight(RIGHT_BLINKER_EN, true); // PWM-capable
+  light_hazard = new MOSFETLight(HAZARD_EN, true);               // PWM-capable
+  light_low_beam = new MOSFETLight(LOW_BEAM_EN, false);          // Digital only
+  light_high_beam = new MOSFETLight(HIGH_BEAM_EN, false);        // Digital only
+  light_brake = new MOSFETLight(BRAKE_LIGHT_EN, false);          // Digital only
+  light_drl = new MOSFETLight(DRL_EN, false);                    // Digital only
+  light_rgb_red = new MOSFETLight(LED_R_PIN, true);              // PWM-capable (RGB)
+  light_rgb_green = new MOSFETLight(LED_G_PIN, true);            // PWM-capable (RGB)
+  light_rgb_blue = new MOSFETLight(LED_B_PIN, true);             // PWM-capable (RGB)
+
+  // Create lighting service (orchestrates all lights)
+  light_service = new LightControlService(
+    light_left_blinker, light_right_blinker, light_hazard,
+    light_low_beam, light_high_beam, light_brake, light_drl,
+    light_rgb_red, light_rgb_green, light_rgb_blue
+  );
+
+  // Load headlight delay from NVS
+  unsigned long delay_ms = prefs.getULong("HEADLIGHT_DELAY", 5000);
+  light_service->setHeadlightStartupDelay(delay_ms);
+
+  // Set initial status LED to green (normal operation)
+  light_service->setStatusGreen();
+
+  Serial.println("Light control service (dual-layer MOSFET system) initialized");
+
   BLEDevice::init("MotoECU");
   pServer = BLEDevice::createServer();
   BLEService *pService =
@@ -258,6 +306,11 @@ void loop() {
     bool fault_active = (fault_service != nullptr && fault_service->getFaultStatus() != FAULT_NONE);
     float lean_angle = (IMU_INSTALLED && fault_service != nullptr) ? fault_service->imu->getRollAngle() : 0.0;
     gps_service->update(accel_g, brake_g, fault_active, lean_angle, speed);
+  }
+
+  // Update dual-layer lighting system (blinker timing, status LED, etc.)
+  if (light_service != nullptr) {
+    light_service->update();
   }
 
   update_starter_logic();
