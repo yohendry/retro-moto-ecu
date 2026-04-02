@@ -80,13 +80,13 @@ Resistor Ladder Details:
 
 | Gear | Position | Resistor | ADC Min | ADC Mid | ADC Max | Voltage | Hysteresis |
 |------|----------|----------|---------|---------|---------|---------|-----------|
-| N    | Neutral  | 470Ω     | 80      | 165     | 250     | 0.13V   | ±85       |
-| 1    | 1st      | 820Ω     | 250     | 325     | 400     | 0.26V   | ±75       |
-| 2    | 2nd      | 1.5kΩ    | 450     | 525     | 600     | 0.42V   | ±75       |
-| 3    | 3rd      | 2.7kΩ    | 800     | 875     | 950     | 0.71V   | ±75       |
-| 4    | 4th      | 3.9kΩ    | 1250    | 1315    | 1380    | 1.06V   | ±65       |
-| 5    | 5th      | 5.6kΩ    | 1850    | 1925    | 2000    | 1.55V   | ±75       |
-| 6    | 6th      | 8.2kΩ    | 2400    | 2490    | 2580    | 2.01V   | ±90       |
+| N    | Neutral  | 1kΩ      | 74      | 100     | 126     | 0.30V   | ±26       |
+| 1    | 1st      | 3.3kΩ    | 239     | 265     | 291     | 0.78V   | ±26       |
+| 2    | 2nd      | 6.8kΩ    | 389     | 416     | 442     | 1.26V   | ±26       |
+| 3    | 3rd      | 12kΩ     | 533     | 573     | 612     | 1.74V   | ±39       |
+| 4    | 4th      | 22kΩ     | 682     | 739     | 796     | 2.22V   | ±57       |
+| 5    | 5th      | 47kΩ     | 829     | 898     | 967     | 2.70V   | ±69       |
+| 6    | 6th      | 220kΩ    | 978     | 1054    | 1131    | 3.18V   | ±76       |
 
 ### Calculation Formula
 
@@ -102,13 +102,13 @@ ADC_count = V_ADC / 3.3V × 4095
 | Qty | Value      | Tolerance | Type        | Notes                |
 |-----|------------|-----------|-------------|----------------------|
 | 1   | 10kΩ       | 1%        | Resistor    | Pull-up to 3.3V      |
-| 1   | 470Ω       | 1%        | Resistor    | Neutral position     |
-| 1   | 820Ω       | 1%        | Resistor    | Gear 1               |
-| 1   | 1.5kΩ      | 1%        | Resistor    | Gear 2               |
-| 1   | 2.7kΩ      | 1%        | Resistor    | Gear 3               |
-| 1   | 3.9kΩ      | 1%        | Resistor    | Gear 4               |
-| 1   | 5.6kΩ      | 1%        | Resistor    | Gear 5               |
-| 1   | 8.2kΩ      | 1%        | Resistor    | Gear 6               |
+| 1   | 1kΩ        | 1%        | Resistor    | Neutral position     |
+| 1   | 3.3kΩ      | 1%        | Resistor    | Gear 1               |
+| 1   | 6.8kΩ      | 1%        | Resistor    | Gear 2               |
+| 1   | 12kΩ       | 1%        | Resistor    | Gear 3               |
+| 1   | 22kΩ       | 1%        | Resistor    | Gear 4               |
+| 1   | 47kΩ       | 1%        | Resistor    | Gear 5               |
+| 1   | 220kΩ      | 1%        | Resistor    | Gear 6               |
 | 1   | 100nF      | 10%       | Capacitor   | Noise filter (C0G)   |
 | 1   | 7-pos switch| —         | Mechanical  | Selector (see below) |
 

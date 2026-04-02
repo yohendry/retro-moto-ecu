@@ -48,13 +48,13 @@ Complete component list for the 7-position gear sensor resistor ladder circuit.
 
 | Qty | Reference | Gear | Part | Value | Tolerance | Cost | Notes |
 |-----|-----------|------|------|-------|-----------|------|-------|
-| 1 | R_N | Neutral | 1/4W Carbon Film | 470Ω | 1% | $0.02 | Position 0 |
-| 1 | R_1 | Gear 1 | 1/4W Carbon Film | 820Ω | 1% | $0.02 | Position 1 |
-| 1 | R_2 | Gear 2 | 1/4W Carbon Film | 1.5kΩ | 1% | $0.02 | Position 2 |
-| 1 | R_3 | Gear 3 | 1/4W Carbon Film | 2.7kΩ | 1% | $0.02 | Position 3 |
-| 1 | R_4 | Gear 4 | 1/4W Carbon Film | 3.9kΩ | 1% | $0.02 | Position 4 |
-| 1 | R_5 | Gear 5 | 1/4W Carbon Film | 5.6kΩ | 1% | $0.02 | Position 5 |
-| 1 | R_6 | Gear 6 | 1/4W Carbon Film | 8.2kΩ | 1% | $0.02 | Position 6 |
+| 1 | R_N | Neutral | 1/4W Carbon Film | 1kΩ | 1% | $0.02 | Position 0 → 0.30V |
+| 1 | R_1 | Gear 1 | 1/4W Carbon Film | 3.3kΩ | 1% | $0.02 | Position 1 → 0.78V |
+| 1 | R_2 | Gear 2 | 1/4W Carbon Film | 6.8kΩ | 1% | $0.02 | Position 2 → 1.26V |
+| 1 | R_3 | Gear 3 | 1/4W Carbon Film | 12kΩ | 1% | $0.02 | Position 3 → 1.74V |
+| 1 | R_4 | Gear 4 | 1/4W Carbon Film | 22kΩ | 1% | $0.02 | Position 4 → 2.22V |
+| 1 | R_5 | Gear 5 | 1/4W Carbon Film | 47kΩ | 1% | $0.02 | Position 5 → 2.70V |
+| 1 | R_6 | Gear 6 | 1/4W Carbon Film | 220kΩ | 1% | $0.02 | Position 6 → 3.18V |
 
 **Resistor Total**: 7 resistors × $0.02 = $0.14
 
