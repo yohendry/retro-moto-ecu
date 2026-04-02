@@ -49,10 +49,10 @@ bool HAZARD_SWITCH_INSTALLED = false;
 bool IMU_INSTALLED = false;
 
 // ================= HEADLIGHT CONTROL =================
-bool low_beam = false;            // Low beam state (always on after 10sec delay)
+bool low_beam = false;            // Low beam state (always on after 5sec delay)
 bool engine_running = false;      // Tracks if engine is running
 unsigned long engine_start_time = 0;  // Timestamp when engine started
-const unsigned long HEADLIGHT_STARTUP_DELAY = 10000;  // 10 seconds in milliseconds
+const unsigned long HEADLIGHT_STARTUP_DELAY = 5000;   // 5 seconds in milliseconds
 
 // ================= PINS =================
 #define LEFT_SWITCH_PIN 19
@@ -441,7 +441,7 @@ void detect_engine_running() {
   // Track when engine first starts
   if (engine_running && engine_start_time == 0) {
     engine_start_time = millis();
-    Serial.println("Engine started - headlights will activate in 10 seconds");
+    Serial.println("Engine started - headlights will activate in 5 seconds");
   }
 
   // Reset timer when engine stops
