@@ -1,0 +1,25 @@
+# PlatformIO
+.pio/
+.vscode/
+include/
+lib/
+test/
+
+# Build artifacts
+.DS_Store
+*.o
+*.a
+*.so
+*.elf
+*.bin
+
+# IDE
+*.swp
+*.swo
+*~
+.vscode/
+.idea/
+
+# Environment
+.env
+.env.local

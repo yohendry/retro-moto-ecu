@@ -184,6 +184,7 @@ void handle_web_server();
 void web_handle_root();
 void web_handle_api_command();
 void web_handle_api_config();
+void web_handle_api_sensors();
 void web_send_sensor_update();
 void save_settings_to_nvs();
 
@@ -204,27 +205,7 @@ void setup() {
   webServer.on("/", HTTP_GET, web_handle_root);
   webServer.on("/api/command", HTTP_POST, web_handle_api_command);
   webServer.on("/api/config", HTTP_GET, web_handle_api_config);
-  webServer.on("/api/sensors", HTTP_GET, []() {
-    // Return current sensor readings as JSON
-    StaticJsonDocument<512> doc;
-    doc["speed"] = speed;
-    doc["rpm"] = rpm;
-    doc["roll"] = (IMU_INSTALLED && fault_service != nullptr) ? fault_service->imu->getRollAngle() : 0.0;
-    doc["accel"] = (IMU_INSTALLED && fault_service != nullptr) ? (fault_service->imu->getAccelX() / 9.81) : 0.0;
-    doc["faultStatus"] = (fault_service != nullptr) ? fault_service->getFaultStatus() : 0;
-    doc["fallCount"] = prefs.getULong("FALL_COUNT", 0);
-    doc["crashCount"] = prefs.getULong("CRASH_COUNT", 0);
-    doc["odometer"] = odometer_total;
-    doc["tripA"] = trip_a;
-    doc["tripB"] = trip_b;
-    doc["firmwareVersion"] = "v1.0";
-    doc["wifiSignal"] = WiFi.softAPgetStationNum();
-    doc["uptime"] = millis() / 1000;
-
-    String response;
-    serializeJson(doc, response);
-    webServer.send(200, "application/json", response);
-  });
+  webServer.on("/api/sensors", HTTP_GET, web_handle_api_sensors);
   webServer.onNotFound([]() {
     webServer.send(404, "text/plain", "Not Found");
   });
@@ -1008,6 +989,28 @@ void web_handle_api_config() {
   doc["yaw_threshold"] = YAW_THRESHOLD;
   doc["wheel_circumference"] = WHEEL_CIRCUMFERENCE;
   doc["num_cylinders"] = NUM_CYLINDERS;
+
+  String response;
+  serializeJson(doc, response);
+  webServer.send(200, "application/json", response);
+}
+
+void web_handle_api_sensors() {
+  // Return current sensor readings as JSON
+  StaticJsonDocument<512> doc;
+  doc["speed"] = speed;
+  doc["rpm"] = rpm;
+  doc["roll"] = (IMU_INSTALLED && fault_service != nullptr) ? fault_service->imu->getRollAngle() : 0.0;
+  doc["accel"] = (IMU_INSTALLED && fault_service != nullptr) ? (fault_service->imu->getAccelX() / 9.81) : 0.0;
+  doc["faultStatus"] = (fault_service != nullptr) ? fault_service->getFaultStatus() : 0;
+  doc["fallCount"] = prefs.getULong("FALL_COUNT", 0);
+  doc["crashCount"] = prefs.getULong("CRASH_COUNT", 0);
+  doc["odometer"] = odometer_total;
+  doc["tripA"] = trip_a;
+  doc["tripB"] = trip_b;
+  doc["firmwareVersion"] = "v1.0";
+  doc["wifiSignal"] = WiFi.softAPgetStationNum();
+  doc["uptime"] = millis() / 1000;
 
   String response;
   serializeJson(doc, response);

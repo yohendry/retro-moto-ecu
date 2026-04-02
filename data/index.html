@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Moto ECU Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header>
+            <h1>Motorcycle ECU Dashboard</h1>
+            <div class="connection-status">
+                <span id="status-indicator" class="status-disconnected"></span>
+                <span id="status-text">Disconnected</span>
+            </div>
+        </header>
+
+        <!-- Main Dashboard -->
+        <main>
+            <!-- Sensor Data Section -->
+            <section class="section">
+                <h2>Real-Time Data</h2>
+                <div class="metrics-grid">
+                    <div class="metric">
+                        <label>Speed</label>
+                        <div class="value" id="speed">0</div>
+                        <div class="unit">km/h</div>
+                    </div>
+                    <div class="metric">
+                        <label>RPM</label>
+                        <div class="value" id="rpm">0</div>
+                        <div class="unit">RPM</div>
+                    </div>
+                    <div class="metric">
+                        <label>Roll Angle</label>
+                        <div class="value" id="roll">0°</div>
+                        <div class="unit">degrees</div>
+                    </div>
+                    <div class="metric">
+                        <label>Acceleration</label>
+                        <div class="value" id="accel">0.0</div>
+                        <div class="unit">G</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Fault Status Section -->
+            <section class="section fault-section">
+                <h2>Fault Detection</h2>
+                <div class="fault-status">
+                    <div class="fault-box" id="fault-status">
+                        <div class="fault-icon">✓</div>
+                        <div class="fault-text">
+                            <div class="fault-title">Status: Normal</div>
+                            <div class="fault-codes" id="fault-codes">No active faults</div>
+                        </div>
+                    </div>
+                    <button class="btn-danger" id="clear-fault-btn" onclick="clearFault()">
+                        Clear Faults
+                    </button>
+                </div>
+
+                <!-- Event Counters -->
+                <div class="counters">
+                    <div class="counter">
+                        <label>Falls Detected</label>
+                        <span id="fall-count">0</span>
+                    </div>
+                    <div class="counter">
+                        <label>Crashes Detected</label>
+                        <span id="crash-count">0</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Configuration Section -->
+            <section class="section">
+                <h2>Configuration</h2>
+                <form class="config-form">
+                    <!-- Fault Detection -->
+                    <fieldset>
+                        <legend>Fault Detection Thresholds</legend>
+
+                        <div class="form-group">
+                            <label for="fall-threshold">Fall Threshold (degrees)</label>
+                            <input type="range" id="fall-threshold" min="0" max="90" value="70">
+                            <span class="value-display" id="fall-threshold-display">70°</span>
+                            <button type="button" onclick="saveFallThreshold()" class="btn-save">Save</button>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="crash-threshold">Crash Threshold (G)</label>
+                            <input type="range" id="crash-threshold" min="0.1" max="2.0" step="0.1" value="0.8">
+                            <span class="value-display" id="crash-threshold-display">0.8G</span>
+                            <button type="button" onclick="saveCrashThreshold()" class="btn-save">Save</button>
+                        </div>
+                    </fieldset>
+
+                    <!-- Lighting -->
+                    <fieldset>
+                        <legend>Lighting Control</legend>
+
+                        <div class="form-group">
+                            <label for="headlight-delay">Headlight Startup Delay (seconds)</label>
+                            <input type="range" id="headlight-delay" min="0" max="30" value="5">
+                            <span class="value-display" id="headlight-delay-display">5s</span>
+                            <button type="button" onclick="saveHeadlightDelay()" class="btn-save">Save</button>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="blinker-mode">Blinker Mode</label>
+                            <select id="blinker-mode">
+                                <option value="0">Direct (hold to activate)</option>
+                                <option value="1">Time Mode (auto-cancel)</option>
+                                <option value="2">Distance Mode (auto-cancel)</option>
+                                <option value="3" selected>Smart Mode (IMU+distance)</option>
+                            </select>
+                            <button type="button" onclick="saveBlinkerMode()" class="btn-save">Save</button>
+                        </div>
+
+                        <div class="form-group" id="time-limit-group" style="display: none;">
+                            <label for="time-limit">Time Limit (milliseconds)</label>
+                            <input type="number" id="time-limit" min="1000" max="60000" value="5000">
+                            <button type="button" onclick="saveTimeLimit()" class="btn-save">Save</button>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="distance-limit">Distance Limit (meters)</label>
+                            <input type="range" id="distance-limit" min="10" max="200" value="50">
+                            <span class="value-display" id="distance-limit-display">50m</span>
+                            <button type="button" onclick="saveDistanceLimit()" class="btn-save">Save</button>
+                        </div>
+                    </fieldset>
+
+                    <!-- Motorcycle Setup -->
+                    <fieldset>
+                        <legend>Motorcycle Setup</legend>
+
+                        <div class="form-group">
+                            <label for="wheel-circumference">Wheel Circumference (meters)</label>
+                            <input type="number" id="wheel-circumference" min="1" max="3" step="0.1" value="2.0">
+                            <button type="button" onclick="saveWheelCircumference()" class="btn-save">Save</button>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="num-cylinders">Number of Cylinders</label>
+                            <select id="num-cylinders">
+                                <option value="1">1 Cylinder</option>
+                                <option value="2">2 Cylinders</option>
+                                <option value="4">4 Cylinders</option>
+                                <option value="6">6 Cylinders</option>
+                            </select>
+                            <button type="button" onclick="saveNumCylinders()" class="btn-save">Save</button>
+                        </div>
+                    </fieldset>
+                </form>
+            </section>
+
+            <!-- Odometer Section -->
+            <section class="section">
+                <h2>Odometer & Trips</h2>
+                <div class="odometer-section">
+                    <div class="odometer">
+                        <label>Total Distance</label>
+                        <div class="value" id="odometer">0</div>
+                        <div class="unit">km</div>
+                    </div>
+                    <div class="trip">
+                        <label>Trip A</label>
+                        <div class="value" id="trip-a">0</div>
+                        <div class="unit">km</div>
+                        <button type="button" onclick="resetTripA()" class="btn-small">Reset</button>
+                    </div>
+                    <div class="trip">
+                        <label>Trip B</label>
+                        <div class="value" id="trip-b">0</div>
+                        <div class="unit">km</div>
+                        <button type="button" onclick="resetTripB()" class="btn-small">Reset</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- System Info Section -->
+            <section class="section">
+                <h2>System Information</h2>
+                <div class="system-info">
+                    <div class="info-row">
+                        <span>Firmware Version</span>
+                        <span id="firmware-version">v1.0</span>
+                    </div>
+                    <div class="info-row">
+                        <span>WiFi Signal</span>
+                        <span id="wifi-signal">---</span>
+                    </div>
+                    <div class="info-row">
+                        <span>Uptime</span>
+                        <span id="uptime">0h 0m</span>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer>
+            <p>Motorcycle ECU Dashboard &copy; 2026</p>
+        </footer>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
