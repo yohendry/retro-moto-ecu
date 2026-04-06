@@ -5,7 +5,6 @@
 class GearDetectionService {
 private:
   static const int ADC_SAMPLES = 3;
-  static const int GEAR_ADC_PIN = 1;  // GPIO 1 (ADC1_CH0)
 
   uint16_t gear_adc_raw = 0;
   int gear_adc_history[ADC_SAMPLES] = {0, 0, 0};

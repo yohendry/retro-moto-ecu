@@ -1,0 +1,14 @@
+#IncludeRegexLine: ^[ 	]*[#%][ 	]*(include|import)[ 	]*[<"]([^">]+)([">])
+
+#IncludeRegexScan: ^.*$
+
+#IncludeRegexComplain: ^$
+
+#IncludeRegexTransform: 
+
+/Users/yohendry/projects/retro-moto-ecu/build/rmaker_claim_service_server.crt.S
+
+/Users/yohendry/projects/retro-moto-ecu/build/rmaker_mqtt_server.crt.S
+
+/Users/yohendry/projects/retro-moto-ecu/build/rmaker_ota_server.crt.S
+

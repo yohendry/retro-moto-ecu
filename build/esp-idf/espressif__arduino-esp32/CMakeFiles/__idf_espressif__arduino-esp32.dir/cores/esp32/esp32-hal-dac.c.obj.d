@@ -1,0 +1,5 @@
+esp-idf/espressif__arduino-esp32/CMakeFiles/__idf_espressif__arduino-esp32.dir/cores/esp32/esp32-hal-dac.c.obj: \
+ /Users/yohendry/projects/retro-moto-ecu/managed_components/espressif__arduino-esp32/cores/esp32/esp32-hal-dac.c \
+ /Users/yohendry/projects/retro-moto-ecu/managed_components/espressif__arduino-esp32/cores/esp32/esp32-hal-dac.h \
+ /Users/yohendry/esp/esp-idf/components/soc/esp32s3/include/soc/soc_caps.h \
+ /Users/yohendry/esp/esp-idf/components/soc/esp32s3/include/soc/mpu_caps.h

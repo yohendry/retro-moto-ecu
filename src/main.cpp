@@ -142,9 +142,9 @@ void save_settings_to_nvs();
 // ================= BLE CALLBACKS =================
 class MyCallbacks : public BLECharacteristicCallbacks {
   void onWrite(BLECharacteristic *pChar) {
-    std::string value = pChar->getValue();
+    String value = pChar->getValue();
     if (value.length() > 0) {
-      String s = String(value.c_str());
+      String s = value;
       s.trim();
 
       // Parse key=value format (e.g., "WHEEL_CIRC=2.0")
@@ -975,10 +975,6 @@ void web_handle_api_command() {
       }
       success = true;
     }
-  } else if (key == "NUM_CYLINDERS") {
-    NUM_CYLINDERS = (int)value;
-    prefs.putInt("NUM_CYLINDERS", NUM_CYLINDERS);
-    success = true;
   } else if (key == "GPS_ENABLED") {
     if (gps_service != nullptr) {
       gps_enabled = (value > 0);

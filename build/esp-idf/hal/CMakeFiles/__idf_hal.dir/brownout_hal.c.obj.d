@@ -1,0 +1,23 @@
+esp-idf/hal/CMakeFiles/__idf_hal.dir/brownout_hal.c.obj: \
+ /Users/yohendry/esp/esp-idf/components/hal/brownout_hal.c \
+ /Users/yohendry/esp/esp-idf/components/hal/esp32s3/include/hal/brownout_ll.h \
+ /Users/yohendry/.espressif/tools/xtensa-esp-elf/esp-13.2.0_20240530/xtensa-esp-elf/lib/gcc/xtensa-esp-elf/13.2.0/include/stdbool.h \
+ /Users/yohendry/esp/esp-idf/components/soc/esp32s3/include/soc/rtc_cntl_struct.h \
+ /Users/yohendry/.espressif/tools/xtensa-esp-elf/esp-13.2.0_20240530/xtensa-esp-elf/lib/gcc/xtensa-esp-elf/13.2.0/include/stdint.h \
+ /Users/yohendry/.espressif/tools/xtensa-esp-elf/esp-13.2.0_20240530/xtensa-esp-elf/xtensa-esp-elf/include/stdint.h \
+ /Users/yohendry/.espressif/tools/xtensa-esp-elf/esp-13.2.0_20240530/xtensa-esp-elf/xtensa-esp-elf/include/machine/_default_types.h \
+ /Users/yohendry/.espressif/tools/xtensa-esp-elf/esp-13.2.0_20240530/xtensa-esp-elf/xtensa-esp-elf/include/sys/features.h \
+ /Users/yohendry/.espressif/tools/xtensa-esp-elf/esp-13.2.0_20240530/xtensa-esp-elf/xtensa-esp-elf/include/_newlib_version.h \
+ /Users/yohendry/.espressif/tools/xtensa-esp-elf/esp-13.2.0_20240530/xtensa-esp-elf/xtensa-esp-elf/include/sys/_intsup.h \
+ /Users/yohendry/.espressif/tools/xtensa-esp-elf/esp-13.2.0_20240530/xtensa-esp-elf/xtensa-esp-elf/include/sys/_stdint.h \
+ /Users/yohendry/esp/esp-idf/components/hal/platform_port/include/hal/regi2c_ctrl.h \
+ /Users/yohendry/esp/esp-idf/components/esp_hw_support/include/esp_private/regi2c_ctrl.h \
+ /Users/yohendry/projects/retro-moto-ecu/build/config/sdkconfig.h \
+ /Users/yohendry/esp/esp-idf/components/esp_rom/include/esp_rom_regi2c.h \
+ /Users/yohendry/esp/esp-idf/components/soc/esp32s3/include/soc/regi2c_defs.h \
+ /Users/yohendry/esp/esp-idf/components/esp_common/include/esp_bit_defs.h \
+ /Users/yohendry/esp/esp-idf/components/soc/esp32s3/include/soc/regi2c_brownout.h \
+ /Users/yohendry/esp/esp-idf/components/hal/include/hal/brownout_hal.h \
+ /Users/yohendry/.espressif/tools/xtensa-esp-elf/esp-13.2.0_20240530/xtensa-esp-elf/lib/gcc/xtensa-esp-elf/13.2.0/include/stddef.h \
+ /Users/yohendry/esp/esp-idf/components/soc/esp32s3/include/soc/soc_caps.h \
+ /Users/yohendry/esp/esp-idf/components/soc/esp32s3/include/soc/mpu_caps.h

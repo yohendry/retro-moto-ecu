@@ -1,0 +1,107 @@
+In file included from /Users/yohendry/projects/retro-moto-ecu/managed_components/espressif__esp_diagnostics/src/esp_diagnostics_utils.c:52:
+/Users/yohendry/esp/esp-idf/components/freertos/esp_additions/include/freertos/task_snapshot.h:8:2: warning: #warning freertos/task_snapshot.h header is no longer used, and will be removed in future versions. [-Wcpp]
+    8 | #warning freertos/task_snapshot.h header is no longer used, and will be removed in future versions.
+      |  ^~~~~~~
+In file included from /Users/yohendry/esp/esp-idf/components/hal/esp32s3/include/hal/spi_flash_ll.h:17,
+                 from /Users/yohendry/projects/retro-moto-ecu/managed_components/espressif__arduino-esp32/cores/esp32/Esp.cpp:41:
+/Users/yohendry/esp/esp-idf/components/hal/esp32s3/include/hal/gpspi_flash_ll.h: In function 'void gpspi_flash_ll_read_phase(spi_dev_t*)':
+/Users/yohendry/esp/esp-idf/components/hal/esp32s3/include/hal/gpspi_flash_ll.h:193:5: warning: missing initializer for member 'spi_dev_s::<unnamed union>::<unnamed struct>::doutdin' [-Wmissing-field-initializers]
+  193 |     };
+      |     ^
+/Users/yohendry/esp/esp-idf/components/hal/esp32s3/include/hal/gpspi_flash_ll.h:193:5: warning: missing initializer for member 'spi_dev_s::<unnamed union>::<unnamed struct>::reserved1' [-Wmissing-field-initializers]
+/Users/yohendry/esp/esp-idf/components/hal/esp32s3/include/hal/gpspi_flash_ll.h:193:5: warning: missing initializer for member 'spi_dev_s::<unnamed union>::<unnamed struct>::qpi_mode' [-Wmissing-field-initializers]
+/Users/yohendry/esp/esp-idf/components/hal/esp32s3/include/hal/gpspi_flash_ll.h:193:5: warning: missing initializer for member 'spi_dev_s::<unnamed union>::<unnamed struct>::opi_mode' [-Wmissing-field-initializers]
+/Users/yohendry/esp/esp-idf/components/hal/esp32s3/include/hal/gpspi_flash_ll.h:193:5: warning: missing initializer for member 'spi_dev_s::<unnamed union>::<unnamed struct>::tsck_i_edge' [-Wmissing-field-initializers]
+/Users/yohendry/esp/esp-idf/components/hal/esp32s3/include/hal/gpspi_flash_ll.h:193:5: warning: missing initializer for member 'spi_dev_s::<unnamed union>::<unnamed struct>::cs_hold' [-Wmissing-field-initializers]
+/Users/yohendry/esp/esp-idf/components/hal/esp32s3/include/hal/gpspi_flash_ll.h:193:5: warning: missing initializer for member 'spi_dev_s::<unnamed union>::<unnamed struct>::cs_setup' [-Wmissing-field-initializers]
+/Users/yohendry/esp/esp-idf/components/hal/esp32s3/include/hal/gpspi_flash_ll.h:193:5: warning: missing initializer for member 'spi_dev_s::<unnamed union>::<unnamed struct>::rsck_i_edge' [-Wmissing-field-initializers]
+/Users/yohendry/esp/esp-idf/components/hal/esp32s3/include/hal/gpspi_flash_ll.h:193:5: warning: missing initializer for member 'spi_dev_s::<unnamed union>::<unnamed struct>::ck_out_edge' [-Wmissing-field-initializers]
+/Users/yohendry/esp/esp-idf/components/hal/esp32s3/include/hal/gpspi_flash_ll.h:193:5: warning: missing initializer for member 'spi_dev_s::<unnamed union>::<unnamed struct>::reserved10' [-Wmissing-field-initializers]
+/Users/yohendry/esp/esp-idf/components/hal/esp32s3/include/hal/gpspi_flash_ll.h:193:5: warning: missing initializer for member 'spi_dev_s::<unnamed union>::<unnamed struct>::fwrite_dual' [-Wmissing-field-initializers]
+/Users/yohendry/esp/esp-idf/components/hal/esp32s3/include/hal/gpspi_flash_ll.h:193:5: warning: missing initializer for member 'spi_dev_s::<unnamed union>::<unnamed struct>::fwrite_quad' [-Wmissing-field-initializers]
+/Users/yohendry/esp/esp-idf/components/hal/esp32s3/include/hal/gpspi_flash_ll.h:193:5: warning: missing initializer for member 'spi_dev_s::<unnamed union>::<unnamed struct>::fwrite_oct' [-Wmissing-field-initializers]
+/Users/yohendry/esp/esp-idf/components/hal/esp32s3/include/hal/gpspi_flash_ll.h:193:5: warning: missing initializer for member 'spi_dev_s::<unnamed union>::<unnamed struct>::usr_conf_nxt' [-Wmissing-field-initializers]
+/Users/yohendry/esp/esp-idf/components/hal/esp32s3/include/hal/gpspi_flash_ll.h:193:5: warning: missing initializer for member 'spi_dev_s::<unnamed union>::<unnamed struct>::reserved16' [-Wmissing-field-initializers]
+/Users/yohendry/esp/esp-idf/components/hal/esp32s3/include/hal/gpspi_flash_ll.h:193:5: warning: missing initializer for member 'spi_dev_s::<unnamed union>::<unnamed struct>::sio' [-Wmissing-field-initializers]
+/Users/yohendry/esp/esp-idf/components/hal/esp32s3/include/hal/gpspi_flash_ll.h:193:5: warning: missing initializer for member 'spi_dev_s::<unnamed union>::<unnamed struct>::reserved18' [-Wmissing-field-initializers]
+/Users/yohendry/esp/esp-idf/components/hal/esp32s3/include/hal/gpspi_flash_ll.h:193:5: warning: missing initializer for member 'spi_dev_s::<unnamed union>::<unnamed struct>::usr_miso_highpart' [-Wmissing-field-initializers]
+/Users/yohendry/esp/esp-idf/components/hal/esp32s3/include/hal/gpspi_flash_ll.h:193:5: warning: missing initializer for member 'spi_dev_s::<unnamed union>::<unnamed struct>::usr_mosi_highpart' [-Wmissing-field-initializers]
+/Users/yohendry/esp/esp-idf/components/hal/esp32s3/include/hal/gpspi_flash_ll.h:193:5: warning: missing initializer for member 'spi_dev_s::<unnamed union>::<unnamed struct>::usr_dummy_idle' [-Wmissing-field-initializers]
+/Users/yohendry/esp/esp-idf/components/hal/esp32s3/include/hal/gpspi_flash_ll.h:193:5: warning: missing initializer for member 'spi_dev_s::<unnamed union>::<unnamed struct>::usr_dummy' [-Wmissing-field-initializers]
+/Users/yohendry/esp/esp-idf/components/hal/esp32s3/include/hal/gpspi_flash_ll.h: In function 'void gpspi_flash_ll_set_command(spi_dev_t*, uint8_t, uint32_t)':
+/Users/yohendry/esp/esp-idf/components/hal/esp32s3/include/hal/gpspi_flash_ll.h:311:5: warning: missing initializer for member 'spi_dev_s::<unnamed union>::<unnamed struct>::reserved16' [-Wmissing-field-initializers]
+  311 |     };
+      |     ^
+/Users/yohendry/esp/esp-idf/components/hal/esp32s3/include/hal/gpspi_flash_ll.h:311:5: warning: missing initializer for member 'spi_dev_s::<unnamed union>::<unnamed struct>::mst_rempty_err_end_en' [-Wmissing-field-initializers]
+In file included from /Users/yohendry/esp/esp-idf/components/hal/esp32s3/include/hal/spi_flash_ll.h:18:
+/Users/yohendry/esp/esp-idf/components/hal/esp32s3/include/hal/spimem_flash_ll.h: In function 'void spimem_flash_ll_read_phase(spi_mem_dev_t*)':
+/Users/yohendry/esp/esp-idf/components/hal/esp32s3/include/hal/spimem_flash_ll.h:421:5: warning: missing initializer for member 'spi_mem_dev_s::<unnamed union>::<unnamed struct>::reserved0' [-Wmissing-field-initializers]
+  421 |     };
+      |     ^
+/Users/yohendry/esp/esp-idf/components/hal/esp32s3/include/hal/spimem_flash_ll.h:421:5: warning: missing initializer for member 'spi_mem_dev_s::<unnamed union>::<unnamed struct>::cs_hold' [-Wmissing-field-initializers]
+/Users/yohendry/esp/esp-idf/components/hal/esp32s3/include/hal/spimem_flash_ll.h:421:5: warning: missing initializer for member 'spi_mem_dev_s::<unnamed union>::<unnamed struct>::cs_setup' [-Wmissing-field-initializers]
+/Users/yohendry/esp/esp-idf/components/hal/esp32s3/include/hal/spimem_flash_ll.h:421:5: warning: missing initializer for member 'spi_mem_dev_s::<unnamed union>::<unnamed struct>::reserved8' [-Wmissing-field-initializers]
+/Users/yohendry/esp/esp-idf/components/hal/esp32s3/include/hal/spimem_flash_ll.h:421:5: warning: missing initializer for member 'spi_mem_dev_s::<unnamed union>::<unnamed struct>::ck_out_edge' [-Wmissing-field-initializers]
+/Users/yohendry/esp/esp-idf/components/hal/esp32s3/include/hal/spimem_flash_ll.h:421:5: warning: missing initializer for member 'spi_mem_dev_s::<unnamed union>::<unnamed struct>::reserved10' [-Wmissing-field-initializers]
+/Users/yohendry/esp/esp-idf/components/hal/esp32s3/include/hal/spimem_flash_ll.h:421:5: warning: missing initializer for member 'spi_mem_dev_s::<unnamed union>::<unnamed struct>::fwrite_dual' [-Wmissing-field-initializers]
+/Users/yohendry/esp/esp-idf/components/hal/esp32s3/include/hal/spimem_flash_ll.h:421:5: warning: missing initializer for member 'spi_mem_dev_s::<unnamed union>::<unnamed struct>::fwrite_quad' [-Wmissing-field-initializers]
+/Users/yohendry/esp/esp-idf/components/hal/esp32s3/include/hal/spimem_flash_ll.h:421:5: warning: missing initializer for member 'spi_mem_dev_s::<unnamed union>::<unnamed struct>::fwrite_dio' [-Wmissing-field-initializers]
+/Users/yohendry/esp/esp-idf/components/hal/esp32s3/include/hal/spimem_flash_ll.h:421:5: warning: missing initializer for member 'spi_mem_dev_s::<unnamed union>::<unnamed struct>::fwrite_qio' [-Wmissing-field-initializers]
+/Users/yohendry/esp/esp-idf/components/hal/esp32s3/include/hal/spimem_flash_ll.h:421:5: warning: missing initializer for member 'spi_mem_dev_s::<unnamed union>::<unnamed struct>::reserved16' [-Wmissing-field-initializers]
+/Users/yohendry/esp/esp-idf/components/hal/esp32s3/include/hal/spimem_flash_ll.h:421:5: warning: missing initializer for member 'spi_mem_dev_s::<unnamed union>::<unnamed struct>::usr_miso_highpart' [-Wmissing-field-initializers]
+/Users/yohendry/esp/esp-idf/components/hal/esp32s3/include/hal/spimem_flash_ll.h:421:5: warning: missing initializer for member 'spi_mem_dev_s::<unnamed union>::<unnamed struct>::usr_mosi_highpart' [-Wmissing-field-initializers]
+/Users/yohendry/esp/esp-idf/components/hal/esp32s3/include/hal/spimem_flash_ll.h:421:5: warning: missing initializer for member 'spi_mem_dev_s::<unnamed union>::<unnamed struct>::usr_dummy_idle' [-Wmissing-field-initializers]
+/Users/yohendry/esp/esp-idf/components/hal/esp32s3/include/hal/spimem_flash_ll.h:421:5: warning: missing initializer for member 'spi_mem_dev_s::<unnamed union>::<unnamed struct>::usr_dummy' [-Wmissing-field-initializers]
+/Users/yohendry/esp/esp-idf/components/hal/esp32s3/include/hal/spimem_flash_ll.h: In function 'void spimem_flash_ll_set_command(spi_mem_dev_t*, uint32_t, uint32_t)':
+/Users/yohendry/esp/esp-idf/components/hal/esp32s3/include/hal/spimem_flash_ll.h:540:5: warning: missing initializer for member 'spi_mem_dev_s::<unnamed union>::<unnamed struct>::reserved16' [-Wmissing-field-initializers]
+  540 |     };
+      |     ^
+/Users/yohendry/projects/retro-moto-ecu/managed_components/espressif__arduino-esp32/libraries/ESP_SR/src/esp32-hal-sr.c:10:2: warning: #warning Compatible partition must be selected for ESP_SR to work [-Wcpp]
+   10 | #warning Compatible partition must be selected for ESP_SR to work
+      |  ^~~~~~~
+/Users/yohendry/projects/retro-moto-ecu/managed_components/espressif__arduino-esp32/libraries/ESP_I2S/src/ESP_I2S.cpp: In member function 'bool I2SClass::initTDM(uint32_t, i2s_data_bit_width_t, i2s_slot_mode_t, int8_t)':
+/Users/yohendry/projects/retro-moto-ecu/managed_components/espressif__arduino-esp32/libraries/ESP_I2S/src/ESP_I2S.cpp:63:3: warning: missing initializer for member 'i2s_tdm_clk_config_t::ext_clk_freq_hz' [-Wmissing-field-initializers]
+   63 |   }
+      |   ^
+/Users/yohendry/projects/retro-moto-ecu/managed_components/espressif__arduino-esp32/libraries/ESP_I2S/src/ESP_I2S.cpp:465:37: note: in expansion of macro 'I2S_TDM_CHAN_CFG'
+  465 |   i2s_tdm_config_t i2s_tdm_config = I2S_TDM_CHAN_CFG(rate, bits_cfg, ch, (i2s_tdm_slot_mask_t)slot_mask);
+      |                                     ^~~~~~~~~~~~~~~~
+/Users/yohendry/projects/retro-moto-ecu/managed_components/espressif__arduino-esp32/libraries/NetworkClientSecure/src/ssl_client.cpp:23:2: warning: #warning "Please call `idf.py menuconfig` then go to Component config -> mbedTLS -> TLS Key Exchange Methods -> Enable pre-shared-key ciphersuites and then check `Enable PSK based ciphersuite modes`. Save and Quit." [-Wcpp]
+   23 | #warning \
+      |  ^~~~~~~
+/Users/yohendry/projects/retro-moto-ecu/managed_components/espressif__arduino-esp32/libraries/WiFi/src/WiFi.cpp: In member function 'void WiFiClass::printDiag(Print&)':
+/Users/yohendry/projects/retro-moto-ecu/managed_components/espressif__arduino-esp32/libraries/WiFi/src/WiFi.cpp:70:26: warning: missing initializer for member 'wifi_ap_config_t::password' [-Wmissing-field-initializers]
+   70 |   wifi_config_t conf = {0};
+      |                          ^
+/Users/yohendry/projects/retro-moto-ecu/managed_components/espressif__arduino-esp32/libraries/WiFi/src/WiFi.cpp:70:26: warning: missing initializer for member 'wifi_ap_config_t::ssid_len' [-Wmissing-field-initializers]
+/Users/yohendry/projects/retro-moto-ecu/managed_components/espressif__arduino-esp32/libraries/WiFi/src/WiFi.cpp:70:26: warning: missing initializer for member 'wifi_ap_config_t::channel' [-Wmissing-field-initializers]
+/Users/yohendry/projects/retro-moto-ecu/managed_components/espressif__arduino-esp32/libraries/WiFi/src/WiFi.cpp:70:26: warning: missing initializer for member 'wifi_ap_config_t::authmode' [-Wmissing-field-initializers]
+/Users/yohendry/projects/retro-moto-ecu/managed_components/espressif__arduino-esp32/libraries/WiFi/src/WiFi.cpp:70:26: warning: missing initializer for member 'wifi_ap_config_t::ssid_hidden' [-Wmissing-field-initializers]
+/Users/yohendry/projects/retro-moto-ecu/managed_components/espressif__arduino-esp32/libraries/WiFi/src/WiFi.cpp:70:26: warning: missing initializer for member 'wifi_ap_config_t::max_connection' [-Wmissing-field-initializers]
+/Users/yohendry/projects/retro-moto-ecu/managed_components/espressif__arduino-esp32/libraries/WiFi/src/WiFi.cpp:70:26: warning: missing initializer for member 'wifi_ap_config_t::beacon_interval' [-Wmissing-field-initializers]
+/Users/yohendry/projects/retro-moto-ecu/managed_components/espressif__arduino-esp32/libraries/WiFi/src/WiFi.cpp:70:26: warning: missing initializer for member 'wifi_ap_config_t::csa_count' [-Wmissing-field-initializers]
+/Users/yohendry/projects/retro-moto-ecu/managed_components/espressif__arduino-esp32/libraries/WiFi/src/WiFi.cpp:70:26: warning: missing initializer for member 'wifi_ap_config_t::dtim_period' [-Wmissing-field-initializers]
+/Users/yohendry/projects/retro-moto-ecu/managed_components/espressif__arduino-esp32/libraries/WiFi/src/WiFi.cpp:70:26: warning: missing initializer for member 'wifi_ap_config_t::pairwise_cipher' [-Wmissing-field-initializers]
+/Users/yohendry/projects/retro-moto-ecu/managed_components/espressif__arduino-esp32/libraries/WiFi/src/WiFi.cpp:70:26: warning: missing initializer for member 'wifi_ap_config_t::ftm_responder' [-Wmissing-field-initializers]
+/Users/yohendry/projects/retro-moto-ecu/managed_components/espressif__arduino-esp32/libraries/WiFi/src/WiFi.cpp:70:26: warning: missing initializer for member 'wifi_ap_config_t::pmf_cfg' [-Wmissing-field-initializers]
+/Users/yohendry/projects/retro-moto-ecu/managed_components/espressif__arduino-esp32/libraries/WiFi/src/WiFi.cpp:70:26: warning: missing initializer for member 'wifi_ap_config_t::sae_pwe_h2e' [-Wmissing-field-initializers]
+/Users/yohendry/projects/retro-moto-ecu/src/main.cpp: In function 'void wheel_pulse_isr()':
+/Users/yohendry/projects/retro-moto-ecu/src/main.cpp:416:36: warning: '++' expression of 'volatile'-qualified type is deprecated [-Wvolatile]
+  416 | void IRAM_ATTR wheel_pulse_isr() { wheel_pulses++; }
+      |                                    ^~~~~~~~~~~~
+/Users/yohendry/projects/retro-moto-ecu/src/main.cpp: In function 'void rpm_pulse_isr()':
+/Users/yohendry/projects/retro-moto-ecu/src/main.cpp:417:34: warning: '++' expression of 'volatile'-qualified type is deprecated [-Wvolatile]
+  417 | void IRAM_ATTR rpm_pulse_isr() { rpm_pulses++; }
+      |                                  ^~~~~~~~~~
+/Users/yohendry/projects/retro-moto-ecu/src/main.cpp: In function 'void handle_elm327()':
+/Users/yohendry/projects/retro-moto-ecu/src/main.cpp:669:36: warning: 'NetworkClient NetworkServer::available()' is deprecated: Renamed to accept(). [-Wdeprecated-declarations]
+  669 |     elmClient = elmServer.available();
+      |                 ~~~~~~~~~~~~~~~~~~~^~
+In file included from /Users/yohendry/projects/retro-moto-ecu/managed_components/espressif__arduino-esp32/libraries/Network/src/Network.h:13,
+                 from /Users/yohendry/projects/retro-moto-ecu/managed_components/espressif__arduino-esp32/libraries/WiFi/src/WiFiGeneric.h:44,
+                 from /Users/yohendry/projects/retro-moto-ecu/managed_components/espressif__arduino-esp32/libraries/WiFi/src/WiFiSTA.h:30,
+                 from /Users/yohendry/projects/retro-moto-ecu/managed_components/espressif__arduino-esp32/libraries/WiFi/src/WiFi.h:34,
+                 from /Users/yohendry/projects/retro-moto-ecu/src/main.cpp:8:
+/Users/yohendry/projects/retro-moto-ecu/managed_components/espressif__arduino-esp32/libraries/Network/src/NetworkServer.h:50:17: note: declared here
+   50 |   NetworkClient available() __attribute__((deprecated("Renamed to accept().")));
+      |                 ^~~~~~~~~

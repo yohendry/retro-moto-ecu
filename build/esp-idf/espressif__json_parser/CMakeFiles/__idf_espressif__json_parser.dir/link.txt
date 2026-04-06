@@ -1,0 +1,2 @@
+/Users/yohendry/.espressif/tools/xtensa-esp-elf/esp-13.2.0_20240530/xtensa-esp-elf/bin/xtensa-esp32s3-elf-ar qc libespressif__json_parser.a CMakeFiles/__idf_espressif__json_parser.dir/src/json_parser.c.obj
+/Users/yohendry/.espressif/tools/xtensa-esp-elf/esp-13.2.0_20240530/xtensa-esp-elf/bin/xtensa-esp32s3-elf-ranlib libespressif__json_parser.a

@@ -6,7 +6,8 @@
       "Bash(ls -la /Users/yohendry/projects/retro-moto-ecu/*.md)",
       "Bash(platformio run:*)",
       "Bash(git reset:*)",
-      "Bash(pio run:*)"
+      "Bash(pio run:*)",
+      "Bash(find src/config -type f -exec wc -l {} +)"
     ]
   }
 }

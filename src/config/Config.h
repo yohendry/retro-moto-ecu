@@ -45,4 +45,4 @@ const bool IMU_INSTALLED = false;            // BMI160 IMU for fall/crash detect
 const unsigned long DEFAULT_HEADLIGHT_STARTUP_DELAY = 5000;  // 5 seconds (configurable via BLE)
 
 // ================= ADC CONFIGURATION (CONSTANT) =================
-const int ADC_ATTENUATION = ADC_11db;        // Full 0-3.3V range on all ADC pins
+const adc_attenuation_t ADC_ATTENUATION = ADC_11db;  // Full 0-3.3V range on all ADC pins
