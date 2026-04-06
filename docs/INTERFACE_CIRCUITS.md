@@ -95,38 +95,47 @@ void loop() {
 
 ---
 
-## Part 2: 3.3V to 12V Output Driver (GPIO Output Control)
+## Part 2: Direct MOSFET Output Driver (GPIO Output Control)
 
-**Purpose**: Drive 12V accessories (lights, solenoids, relays) from 3.3V GPIO pins.
+**Purpose**: Drive 12V accessories directly (lights, solenoids) from 3.3V GPIO pins using MOSFETs.
 
-### MOSFET Driver Method (Recommended for lights/solenoids)
+### Direct MOSFET Switching (Recommended - No Relay)
 
-**Best for**: Brake lights, turn signals, starter relay, solenoid valves
+**Best for**: Brake lights, turn signals, solenoid valves, any 12V DC load up to 30A
 
 ```
-+12V Battery ─────[Accessory/Relay Coil]─────┐
-                                              │
-                                    [D2: 1N4007]
-                                              │
-                                          Drain
-                                              │
-                            ┌─────[MOSFET Gate]─────┐
-                            │                       │
-                         10kΩ Pull-down         GPIO (from ESP32)
-                            │                       │
-                           GND                    [R3: 220Ω]
-                            │
-                           GND
+Resistive Load (Lights):
++12V Battery ─────[12V Light]─────┐
+                                  Drain
+                                    │
+                        ┌──────[IRLZ44N MOSFET]
+                        │           │
+                   [220Ω Gate R]    Source
+                        │            │
+                    GPIO (ESP32)    GND
+
+
+Inductive Load (Solenoid):
++12V Battery ─────[Solenoid Coil]─────┐
+                                   [D2: 1N4007]
+                                       │
+                                    Drain
+                                       │
+                           ┌──────[IRLZ44N MOSFET]
+                           │           │
+                      [220Ω Gate R]   Source
+                           │            │
+                       GPIO (ESP32)    GND
 ```
 
 ### Component List
 
-| Component | Value | Qty | Purpose |
-|-----------|-------|-----|---------|
-| Q1 | IRLZ44N (N-channel MOSFET) | 1 | Switches 12V load |
-| D2 | 1N4007 | 1 | Flyback diode (inductive load protection) |
-| R3 | 220Ω - 1kΩ | 1 | Gate current limiting resistor |
-| R4 | 10kΩ | 1 | Gate pull-down (optional, ensures off-state) |
+| Component | Value | Qty | Purpose | Notes |
+|-----------|-------|-----|---------|-------|
+| Q1 | IRLZ44N (N-channel MOSFET) | 1 | Switches 12V load directly | Logic-level gate (3.3V compatible) |
+| D2 | 1N4007 | 0-1 | Flyback diode protection | **Only for inductive loads** (solenoids) - NOT needed for lights |
+| R3 | 220Ω - 1kΩ | 1 | Gate current limiting resistor | Protects gate from transients |
+| R4 | 10kΩ | 1 | Gate pull-down | Optional, ensures clean OFF state |
 
 ### MOSFET Specifications
 
@@ -151,32 +160,46 @@ Coil energy flows: Coil → Diode anode → +12V → back to coil cathode
 Voltage clamped to: 12V + 0.7V = 12.7V (safe)
 ```
 
-### Wiring Steps
+### Wiring Steps (Same for All Loads)
 
 1. **MOSFET Gate Circuit**:
-   - ESP32 GPIO → [220Ω resistor] → Gate pin (1)
-   - Gate pull-down: Connect 10kΩ from Gate to GND (optional but recommended)
+   - ESP32 GPIO → [220Ω resistor] → MOSFET Gate pin
+   - Gate pull-down: Connect 10kΩ from Gate to GND (recommended)
 
-2. **MOSFET Drain (output)**:
-   - Connect to 12V accessory/relay coil
+2. **MOSFET Drain (power output)**:
+   - Connect to one side of 12V accessory (light or solenoid)
 
-3. **MOSFET Source (common)**:
-   - Connect to Battery GND (same as ESP32 GND)
+3. **MOSFET Source (return)**:
+   - Connect to Battery GND (must be same reference as ESP32 GND)
 
-4. **Flyback Diode (D2)**:
-   - **Critical for coil loads only** (relays, solenoids)
-   - Cathode (stripe) to +12V
-   - Anode to accessory pin (opposite side of coil)
+4. **12V Accessory Connection**:
+   - Other side of accessory connects to +12V battery
 
-   ```
-   +12V ─────[Coil]─────[D2 Anode]
-                        D2 Cathode
-                             │
-                           +12V
-   ```
+### Flyback Diode (Only for Inductive Loads)
 
-5. **Ground Reference**:
-   - Battery GND = ESP32 GND (must be common reference)
+**For LIGHTS (resistive loads)**: ✅ NO DIODE NEEDED
+- Lights dissipate energy as heat
+- No voltage spikes when turning off
+- Just use MOSFET + gate resistor
+
+**For SOLENOIDS (inductive loads)**: ⚠️ DIODE REQUIRED
+
+```
++12V Battery ─────[Solenoid Coil]─────┐
+                                   [D2 Cathode] ← Connect stripe here
+                                       │
+                                   [D2 Anode] ← Connect to MOSFET drain
+                                       │
+                             MOSFET Drain (TO-220 pin 2)
+```
+
+- 1N4007 Cathode (stripe) connects to +12V
+- 1N4007 Anode connects to solenoid return (MOSFET drain side)
+- This clamps inductive spike to 12V + 0.7V = 12.7V (safe)
+
+### Ground Reference
+- **CRITICAL**: Battery GND = ESP32 GND (must be same reference point)
+- This is the return path for all currents
 
 ### GPIO Code Example
 
@@ -207,9 +230,9 @@ void loop() {
 
 ---
 
-## Part 3: Complete Brake System Integration
+## Part 3: Complete Brake System Integration (Direct MOSFET)
 
-### Full Schematic (Input + Output)
+### Full Schematic (Input + Direct MOSFET Output)
 
 ```
 FRONT BRAKE SWITCH (12V)           REAR BRAKE SWITCH (12V)
@@ -237,9 +260,9 @@ FRONT BRAKE SWITCH (12V)           REAR BRAKE SWITCH (12V)
     │          └─ Gate ─→ [IRLZ44N MOSFET]       │
     │                        │ Drain              │
     │                        │                    │
-    │                   [Brake Light Relay Coil] │
+    │                   [Brake Light (12V bulb)] │
     │                        │                    │
-    │                    [1N4007 Flyback]         │
+    │                        │ (NO DIODE - resistive load)
     │                        │                    │
     └────────────────────────┴────────────────────┘
                              │
@@ -247,6 +270,12 @@ FRONT BRAKE SWITCH (12V)           REAR BRAKE SWITCH (12V)
                              │
                             GND (Battery negative)
 ```
+
+**Why no flyback diode for brake lights?**
+- Incandescent bulbs are **resistive loads**
+- They dissipate energy as heat and light
+- No inductive spike when turning off
+- Safe to switch directly with MOSFET
 
 ### PCB Layout Tips
 
@@ -280,17 +309,33 @@ FRONT BRAKE SWITCH (12V)           REAR BRAKE SWITCH (12V)
 | 1 | C1 | Ceramic Cap | 100nF | $0.05 |
 | — | — | **Per sensor total** | — | **$0.09** |
 
-### Output Circuits (per accessory)
+### Output Circuits - Direct MOSFET (per 12V accessory)
+
+**For Lights (No diode needed):**
+
+| Qty | Reference | Part | Value | Cost |
+|-----|-----------|------|-------|------|
+| 1 | Q1 | MOSFET | IRLZ44N | $0.80 |
+| — | D2 | Diode | — | — |
+| 1 | R3 | 1/4W Resistor | 220Ω | $0.01 |
+| 1 | R4 | 1/4W Resistor | 10kΩ | $0.01 |
+| — | — | **Per light output** | — | **$0.82** |
+
+**For Solenoids/Inductive Loads (Requires diode):**
 
 | Qty | Reference | Part | Value | Cost |
 |-----|-----------|------|-------|------|
 | 1 | Q1 | MOSFET | IRLZ44N | $0.80 |
 | 1 | D2 | Diode | 1N4007 | $0.05 |
-| 1 | R3 | 1/4W Resistor | 220Ω-1kΩ | $0.01 |
+| 1 | R3 | 1/4W Resistor | 220Ω | $0.01 |
 | 1 | R4 | 1/4W Resistor | 10kΩ | $0.01 |
-| — | — | **Per output total** | — | **$0.87** |
+| — | — | **Per solenoid output** | — | **$0.87** |
 
-**Total for full system** (2 inputs, 3 outputs): ~$3-5
+**Total for full motorcycle system** (typical setup):
+- Inputs (4×): 4 × $0.09 = $0.36
+- Light outputs (6×): 6 × $0.82 = $4.92
+- Solenoid outputs (1×): 1 × $0.87 = $0.87
+- **Total: ~$6.15** (no relays needed!)
 
 ---
 
